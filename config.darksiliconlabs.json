@@ -1,0 +1,58 @@
+{
+  "version": "1.2.0",
+  "build_date": "auto",
+  "build_time_et": "auto",
+  "brand_name": "Dark Silicon Labs",
+  "llc_legal_name": "Dark Silicon Labs",
+  "tagline": "Independent privacy-first utility, automotive, finance, and reference software.",
+  "domain": "darksiliconlabs.com",
+  "support_email": "support@darksiliconlabs.com",
+  "legal_email": "legal@darksiliconlabs.com",
+  "business_phone": "",
+  "business_address": "",
+  "governing_state": "Commonwealth of Massachusetts",
+  "github_org_url": "https://github.com/darksiliconlabs",
+  "effective_date": "2026-12-07",
+  "apps": [
+    {
+      "name": "OBD2 Pro Link",
+      "category": "Automotive Diagnostics",
+      "platform": "Android",
+      "summary": "Real-time OBD-II Bluetooth diagnostics, live telemetry gauges, and predictive fault insights built to run locally on your device.",
+      "status": "In Testing",
+      "url": "#"
+    },
+    {
+      "name": "Portfolio Pulse",
+      "category": "Personal Finance",
+      "platform": "Android",
+      "summary": "Clean home-screen portfolio widgets, privacy-mode masking, and market tracking without selling or uploading your holdings.",
+      "status": "In Testing",
+      "url": "#"
+    },
+    {
+      "name": "Pill by Pill",
+      "category": "Educational Reference",
+      "platform": "Web",
+      "summary": "Interactive pharmaceutical history encyclopedia exploring drug discovery timelines, mechanisms, and regulatory milestones.",
+      "status": "Live Web",
+      "url": "#"
+    },
+    {
+      "name": "DZ Weather",
+      "category": "Weather & Outdoors",
+      "platform": "Web / PWA",
+      "summary": "Fast, clutter-free local weather forecasts and outdoor condition dashboards with zero ad trackers.",
+      "status": "Live Web",
+      "url": "#"
+    },
+    {
+      "name": "US Tax Tool",
+      "category": "Tax Planning",
+      "platform": "Offline PWA",
+      "summary": "100% browser-local federal and Massachusetts tax estimator and form worksheet tool—your financial data never leaves your device.",
+      "status": "Live Web",
+      "url": "#"
+    }
+  ]
+}
