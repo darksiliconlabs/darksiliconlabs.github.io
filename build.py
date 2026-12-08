@@ -12,14 +12,14 @@ import re
 import shutil
 import sys
 
-CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"
 
 def esc(val):
     return html.escape(str(val or ""), quote=True)
 
 def safe_url(url):
     s = str(url or "").strip()
-    if s == "#" or s.startswith("/") or s.startswith("https://") or s.startswith("mailto:"):
+    if s == "#" or (s.startswith("/") and not s.startswith("//")) or s.startswith("https://") or s.startswith("mailto:"):
         return esc(s)
     return "#"
 
@@ -84,12 +84,12 @@ def shell_page(cfg, title, body_html):
   </footer>
 
   <dialog id="aboutDlg" aria-labelledby="aboutTitle">
-    <h2 id="aboutTitle" style="margin-top:0;">About {brand}</h2>
+    <h2 id="aboutTitle">About {brand}</h2>
     <p><strong>Publisher:</strong> {llc}</p>
     <p><strong>Site Version:</strong> v{ver}</p>
     <p><strong>Build Date:</strong> {bdate}</p>
     <p><strong>Build Time:</strong> {btime}</p>
-    <p style="color:var(--muted);font-size:0.9rem;">Static zero-CDN site. No third-party tracking scripts or cookies.</p>
+    <p class="about-note">Static zero-CDN site. No third-party tracking scripts or cookies.</p>
     <button id="aboutClose" class="dlg-close" type="button">Close</button>
   </dialog>
   <script src="app.js"></script>
@@ -211,9 +211,11 @@ def build_terms(cfg):
     return shell_page(cfg, "Terms of Service", body)
 
 def check_privacy_and_placeholders(dist_dir, allow_placeholders):
-    # Ensure no placeholder brackets remain in production builds and no external CDNs exist
+    # Ensure no placeholder brackets, external CDNs, inline styles, or personal github.io/owner leaks exist
     placeholder_pat = re.compile(r"\[(?:STUDIO_NAME|CMRA STREET ADDRESS|BUSINESS PHONE)|\+1 \(000\) 000-0000")
     cdn_pat = re.compile(r"https?://(?:fonts\.googleapis\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)")
+    personal_leak_pat = re.compile(r"dsolovyo-debug\.github\.io|dmitry|solovyov", re.IGNORECASE)
+    inline_style_pat = re.compile(r"\sstyle\s*=", re.IGNORECASE)
     for fname in ("index.html", "privacy.html", "terms.html"):
         with open(os.path.join(dist_dir, fname), "r", encoding="utf-8") as f:
             txt = f.read()
@@ -221,6 +223,10 @@ def check_privacy_and_placeholders(dist_dir, allow_placeholders):
             raise SystemExit(f"ERROR: Unfilled placeholder detected in {fname}. Edit config.json before production deploy.")
         if cdn_pat.search(txt):
             raise SystemExit(f"ERROR: External CDN reference detected in {fname}.")
+        if personal_leak_pat.search(txt):
+            raise SystemExit(f"ERROR: Personal identifier or personal github.io URL detected in {fname}.")
+        if inline_style_pat.search(txt):
+            raise SystemExit(f"ERROR: Inline style attribute violates strict style-src 'self' CSP in {fname}.")
 
 def main():
     p = argparse.ArgumentParser()
