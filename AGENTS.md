@@ -21,6 +21,11 @@ Part of the AI Collaboration Hub (Google Drive folder
    commit on a branch and open a pull request instead; Claude reviews and merges it in its next run, or the owner does.
 4. Every app keeps its **About popup**: tapping the top-left app icon shows the version number, build date and
    build/deploy time. Bump the version on every release.
+4a. Every app we deploy has an **in-app update card** (the owner's rule, 2026-12-12): when a newer version is out,
+   a card says "Update available" with one button, "Update now", that installs or loads it. Android apps: Google
+   Play in-app update (`PlayUpdateCard.kt`, `com.google.android.play:app-update`; OBD2 Pro Link has its own).
+   Web apps: the shared `<!-- update-card:start -->...<!-- update-card:end -->` block before `</body>`. Never
+   remove it, and keep it in every Drive drop (a sync from an older drop would delete it).
 5. Keep the build green. Before pushing, run the checks this file lists below; after pushing, confirm the
    GitHub Actions run passed. If you break it, fixing it is your next job.
 6. Be honest in commit messages and issue comments: what changed, where it came from, what was checked,
