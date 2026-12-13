@@ -2,14 +2,48 @@
   "zone": "darksiliconlabs.com",
   "account_id": "4a0140d1c2f86f7b66794d27d78728de",
   "dns_records": [
-    {"type": "A",     "name": "darksiliconlabs.com",     "content": "185.199.108.153", "proxied": false},
-    {"type": "A",     "name": "darksiliconlabs.com",     "content": "185.199.109.153", "proxied": false},
-    {"type": "A",     "name": "darksiliconlabs.com",     "content": "185.199.110.153", "proxied": false},
-    {"type": "A",     "name": "darksiliconlabs.com",     "content": "185.199.111.153", "proxied": false},
-    {"type": "CNAME", "name": "www.darksiliconlabs.com", "content": "darksiliconlabs.github.io", "proxied": false}
+    {
+      "type": "A",
+      "name": "darksiliconlabs.com",
+      "content": "185.199.108.153",
+      "proxied": false
+    },
+    {
+      "type": "A",
+      "name": "darksiliconlabs.com",
+      "content": "185.199.109.153",
+      "proxied": false
+    },
+    {
+      "type": "A",
+      "name": "darksiliconlabs.com",
+      "content": "185.199.110.153",
+      "proxied": false
+    },
+    {
+      "type": "A",
+      "name": "darksiliconlabs.com",
+      "content": "185.199.111.153",
+      "proxied": false
+    },
+    {
+      "type": "CNAME",
+      "name": "www.darksiliconlabs.com",
+      "content": "darksiliconlabs.github.io",
+      "proxied": false
+    },
+    {
+      "type": "CNAME",
+      "name": "status.darksiliconlabs.com",
+      "content": "darksiliconlabs.github.io",
+      "proxied": false
+    }
   ],
   "email_forwarding": {
-    "addresses": ["support", "legal"],
+    "addresses": [
+      "support",
+      "legal"
+    ],
     "destination": "secret:FORWARD_TO_EMAIL, or the account's only verified destination address"
   }
 }
