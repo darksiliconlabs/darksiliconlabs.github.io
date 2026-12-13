@@ -55,9 +55,11 @@ if ok(have, "list DNS"):
             if not DRY: ok(call("POST", f"/zones/{zid}/dns_records", dict(want, ttl=1)), f"add {want['type']} {want['name']}")
 
 # Email Routing: routing on, a verified destination, one rule per address.
-st = call("GET", f"/zones/{zid}/email/routing")
-if ok(st, "email routing status"):
+st = call("GET", f"/zones/{zid}/email/routing")   # needs a settings permission the token doesn't have: info only
+if st.get("success"):
     print("email routing:", "enabled" if st["result"].get("enabled") else "OFF", "/", st["result"].get("status"))
+else:
+    print("email routing status: not readable with this token (fine; it was turned on in the dashboard 2026-12-07)")
 dest = call("GET", f"/accounts/{cfg['account_id']}/email/routing/addresses?per_page=50")
 target = None
 if ok(dest, "list destination addresses"):
