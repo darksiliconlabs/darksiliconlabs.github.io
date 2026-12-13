@@ -41,4 +41,8 @@ Part of the AI Collaboration Hub (Google Drive folder
 - App links stay "#" until each app has its darksiliconlabs.com subdomain (BIZ-11); never link a personal github.io URL.
 - DNS is in the owner's Cloudflare account (DNS only, not proxied, for GitHub Pages). Email for support@ and legal@
   is Cloudflare Email Routing to the owner's Gmail.
+- Cloudflare is managed from `cloudflare/darksiliconlabs.com.json` by `cloudflare.yml` (runs on push to that file or by
+  hand; dry_run option). It only adds or fixes, never deletes. Secrets: CLOUDFLARE_API_TOKEN (zone DNS edit, Email
+  Routing rules edit, zone read; account Email Routing addresses edit) and optional FORWARD_TO_EMAIL. Never write the
+  forwarding address in the repo or print it in logs.
 - Checks: `python3 test_build.py` passes; the deploy workflow passes; https://darksiliconlabs.com loads.
