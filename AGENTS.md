@@ -6,7 +6,7 @@ Part of the AI Collaboration Hub (Google Drive folder
 
 ## Where work comes from
 - **GitHub Issues are the work queue.** Labels say whose turn it is: `claude`, `gemini` (Gemini via
-  Antigravity CLI on the owner's laptop, or the Gemini app through Drive), `owner` (needs the owner's hands, money,
+  Antigravity in the cloud, on the owner's always-on Dell or on the laptop, or the Gemini app through Drive), `owner` (needs the owner's hands, money,
   accounts or a decision), `needs-review`, `blocked`.
 - Take an issue by assigning its label to yourself and commenting "Working on this - <agent> <date time ET>".
   Close it with a comment naming the commit or pull request and what was and was NOT tested.
