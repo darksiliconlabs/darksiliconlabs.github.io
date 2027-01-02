@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Build static studio website (index.html, obd-clinic/index.html, privacy.html, terms.html) from config.json.
+"""Build static studio website (index.html, obd-clinic/index.html, obd-clinic/privacy.html, privacy.html, terms.html) from config.json.
 
 Usage:
-  python3 build.py config.json [--out dist] [--allow-placeholders]
+  python3 build.py config.json [--out dist] [--allow-placeholders] [--strict-placeholders]
 """
 import argparse
 import html
@@ -14,6 +14,7 @@ import sys
 
 CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"
 PLACEHOLDER_TOKEN_RE = re.compile(r"^\{\{[A-Z0-9_]+\}\}$")
+SAFE_REL_URL_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._/#-]*$")
 
 def esc(val):
     return html.escape(str(val or ""), quote=True)
@@ -26,30 +27,68 @@ def safe_url(url):
         or s.startswith("https://")
         or s.startswith("mailto:")
         or PLACEHOLDER_TOKEN_RE.fullmatch(s)
+        or (SAFE_REL_URL_RE.fullmatch(s) and ".." not in s and "//" not in s)
     ):
         return esc(s)
     return "#"
 
-def shell_page(cfg, title, body_html, prefix="", active="", description=""):
+def shell_page(
+    cfg,
+    title,
+    body_html,
+    prefix="",
+    active="",
+    description="",
+    canonical_path="/",
+    page_title=None,
+    json_ld_list=None,
+):
     brand = esc(cfg["brand_name"])
     llc = esc(cfg["llc_legal_name"])
     ver = esc(cfg.get("version", "1.0.0"))
     bdate = esc(cfg.get("build_date", ""))
     btime = esc(cfg.get("build_time_et", ""))
-    year = esc(str(cfg.get("effective_date", "2026"))[:4])
+    raw_year = str(cfg.get("build_date") or cfg.get("effective_date") or "2027")[:4]
+    year = esc(raw_year if raw_year.isdigit() else "2027")
     desc = esc(description or cfg.get("tagline", ""))
+    full_title = esc(page_title) if page_title else f"{esc(title)} &mdash; {brand}"
+    og_title = esc(page_title) if page_title else f"{esc(title)} — {brand}"
     domain = str(cfg.get("domain", "")).strip()
     og_meta = ""
     if domain:
-        og_img = esc(f"https://{domain}/assets/og-card.svg")
+        canon_url = esc(f"https://{domain}{canonical_path}")
+        og_img = esc(f"https://{domain}/assets/og-card.png")
+        og_alt = esc(f"OBD Clinic by {cfg['brand_name']} — Plain-English Car Diagnostics")
         og_meta = (
-            f'\n  <meta property="og:title" content="{esc(title)} — {brand}">'
+            f'\n  <link rel="canonical" href="{canon_url}">'
+            f'\n  <meta property="og:site_name" content="{brand}">'
+            f'\n  <meta property="og:title" content="{og_title}">'
             f'\n  <meta property="og:description" content="{desc}">'
             f'\n  <meta property="og:type" content="website">'
+            f'\n  <meta property="og:url" content="{canon_url}">'
             f'\n  <meta property="og:image" content="{og_img}">'
+            f'\n  <meta property="og:image:type" content="image/png">'
+            f'\n  <meta property="og:image:width" content="1200">'
+            f'\n  <meta property="og:image:height" content="630">'
+            f'\n  <meta property="og:image:alt" content="{og_alt}">'
             f'\n  <meta name="twitter:card" content="summary_large_image">'
+            f'\n  <meta name="twitter:title" content="{og_title}">'
+            f'\n  <meta name="twitter:description" content="{desc}">'
             f'\n  <meta name="twitter:image" content="{og_img}">'
         )
+    json_ld_html = ""
+    if json_ld_list:
+        blocks = []
+        for obj in json_ld_list:
+            payload = (
+                json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
+                .replace("<", "\\u003c")
+                .replace(">", "\\u003e")
+                .replace("&", "\\u0026")
+            )
+            blocks.append(f'  <script type="application/ld+json">{payload}</script>')
+        json_ld_html = "\n" + "\n".join(blocks)
+
     has_obd = bool(cfg.get("obd_clinic"))
     obd_nav = ""
     obd_cta = ""
@@ -58,6 +97,8 @@ def shell_page(cfg, title, body_html, prefix="", active="", description=""):
         obd_nav = f'          <li><a href="{prefix}obd-clinic/"{cur_obd}>OBD Clinic</a></li>\n'
         obd_cta = f'          <li><a class="nav-cta" href="{prefix}obd-clinic/#closed-beta">Join Beta</a></li>\n'
 
+    home_href = prefix if prefix else "./"
+    contact_href = f"{home_href}#contact"
     cur_home = ' aria-current="page"' if active == "home" else ""
     cur_priv = ' aria-current="page"' if active == "privacy" else ""
     cur_terms = ' aria-current="page"' if active == "terms" else ""
@@ -70,12 +111,13 @@ def shell_page(cfg, title, body_html, prefix="", active="", description=""):
   <meta http-equiv="Content-Security-Policy" content="{CSP}">
   <meta name="referrer" content="no-referrer">
   <meta name="description" content="{desc}">{og_meta}
-  <title>{esc(title)} — {brand}</title>
+  <title>{full_title}</title>
   <link rel="icon" href="{prefix}assets/logo.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="{prefix}styles.css">
+  <link rel="stylesheet" href="{prefix}styles.css">{json_ld_html}
 </head>
 <body>
-  <header>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header id="top">
     <div class="wrap nav">
       <button id="aboutBtn" class="brand-btn" type="button" aria-label="About {brand}">
         <span class="brand-mark" aria-hidden="true"><img src="{prefix}assets/logo.svg" alt="" width="32" height="32"></span>
@@ -83,26 +125,27 @@ def shell_page(cfg, title, body_html, prefix="", active="", description=""):
       </button>
       <nav aria-label="Primary">
         <ul>
-          <li><a href="{prefix}index.html"{cur_home}>Home</a></li>
+          <li><a href="{home_href}"{cur_home}>Home</a></li>
 {obd_nav}          <li><a href="{prefix}privacy.html"{cur_priv}>Privacy Policy</a></li>
           <li><a href="{prefix}terms.html"{cur_terms}>Terms of Service</a></li>
-          <li><a href="{prefix}index.html#contact">Contact</a></li>
+          <li><a href="{contact_href}">Contact</a></li>
 {obd_cta}        </ul>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
+  <main id="main-content" tabindex="-1" class="wrap">
 {body_html}
   </main>
 
   <footer>
     <div class="wrap footer-row">
       <div>&copy; {year} {llc}. All rights reserved.</div>
-      <div>
-        {f'<a href="{prefix}obd-clinic/">OBD Clinic</a> &middot; ' if has_obd else ''}<a href="{prefix}privacy.html">Privacy Policy</a> &middot;
-        <a href="{prefix}terms.html">Terms of Service</a> &middot;
+      <div class="footer-links">
+        {f'<a href="{prefix}obd-clinic/">OBD Clinic</a>' if has_obd else ''}{f'<a href="{prefix}obd-clinic/privacy.html">OBD Clinic Privacy</a>' if has_obd else ''}<a href="{prefix}privacy.html">Privacy Policy</a>
+        <a href="{prefix}terms.html">Terms of Service</a>
         <a href="mailto:{esc(cfg['support_email'])}">{esc(cfg['support_email'])}</a>
+        <a href="#top">&uarr; Back to top</a>
       </div>
     </div>
   </footer>
@@ -148,7 +191,7 @@ def build_index(cfg):
       <div>
         <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Flagship Product &middot; Closed Beta</div>
         <h2 id="flagshipTitle">OBD Clinic</h2>
-        <p>Plain-English car diagnostics for Android and desktop Chrome/Edge. Works with your own standard Bluetooth OBD-II adapter (OBDLink, Vgate, or ELM327—no proprietary dongle), runs read-only checks beyond the engine light, records whole drives hands-free, and exports 100% offline PDF reports with zero subscriptions.</p>
+        <p>Plain-English car diagnostics for Android and desktop Chrome/Edge. Works with your own standard Bluetooth OBD-II adapter (OBDLink, Vgate, or ELM327—no proprietary dongle), runs read-only checks beyond the engine light, records whole drives hands-free, and exports 100% offline PDF reports with no forced subscription.</p>
         <div class="btn-row">
           <a class="btn btn-primary" href="obd-clinic/">Explore OBD Clinic &rarr;</a>
           <a class="btn btn-secondary" href="obd-clinic/#closed-beta">Join Android Closed Beta</a>
@@ -229,7 +272,37 @@ def build_index(cfg):
       {addr_line}
       {gh_line}
     </section>"""
-    return shell_page(cfg, "Home", body, prefix="", active="home")
+    domain = str(cfg.get("domain", "")).strip()
+    org_ld = None
+    if domain:
+        org_obj = {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            "name": cfg["brand_name"],
+            "url": f"https://{domain}/",
+            "logo": f"https://{domain}/assets/logo.svg",
+            "contactPoint": [
+                {
+                    "@type": "ContactPoint",
+                    "email": cfg["support_email"],
+                    "contactType": "customer support",
+                }
+            ],
+        }
+        gh_url = str(cfg.get("github_org_url", "")).strip()
+        if gh_url.startswith("https://"):
+            org_obj["sameAs"] = [gh_url]
+        org_ld = [org_obj]
+    return shell_page(
+        cfg,
+        "Home",
+        body,
+        prefix="",
+        active="home",
+        canonical_path="/",
+        page_title=f"{cfg['brand_name']} — Privacy-First Diagnostics & Utility Software",
+        json_ld_list=org_ld,
+    )
 
 def build_obd_clinic(cfg):
     obd = cfg.get("obd_clinic", {})
@@ -248,19 +321,30 @@ def build_obd_clinic(cfg):
     body = f"""    <section class="hero">
       <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Android Closed Beta &amp; Free Desktop Web App</div>
       <h1>OBD Clinic</h1>
-      <p class="lead">Plain-English car health checks from a standard ~$25&ndash;$35 Bluetooth plug-in adapter. Understand Check Engine Lights, browse alphabetical possible causes with typical repair price ranges, record drives hands-free, and check beyond the engine (transmission, hybrid battery, climate, and TPMS)&mdash;read-only, ad-free, and no subscriptions required.</p>
+      <p class="lead">Plain-English car health checks from a standard ~$25&ndash;$35 Bluetooth plug-in adapter. Understand Check Engine Lights, browse alphabetical possible causes with typical repair price ranges, record drives hands-free, and check beyond the engine (transmission, hybrid battery, climate, and TPMS)&mdash;read-only, ad-free, and no forced subscription.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#closed-beta">Join Android Closed Beta</a>
         <a class="btn btn-secondary" href="{web_url}" rel="noopener noreferrer">Try Free Web App (Chrome / Edge)</a>
       </div>
       <div class="spec-strip">
-        <span class="pill pill-green">No Subscriptions</span>
+        <span class="pill pill-green">No Forced Subscription</span>
         <span class="pill pill-green">Read-Only Safe</span>
         <span class="pill">BYO Bluetooth Adapter</span>
         <span class="pill">Works on Laptop (Chrome / Edge)</span>
-        <span class="pill">Zero Ads &middot; No GPS Tracking</span>
+        <span class="pill">Zero Ads &middot; Zero GPS &middot; Zero Data Brokers</span>
       </div>
     </section>
+
+    <nav class="quick-nav" aria-label="On this page">
+      <a href="#how-it-works">How it works</a>
+      <a href="#who-its-for">Who it&apos;s for</a>
+      <a href="#compare">Compare</a>
+      <a href="#tiers">Tiers</a>
+      <a href="#trust">Privacy</a>
+      <a href="#adapters">Adapters</a>
+      <a class="quick-nav-cta" href="#closed-beta">Join Beta</a>
+      <a href="#faq">FAQ</a>
+    </nav>
 
     <h2 id="how-it-works" class="section-title">How It Works in 3 Simple Steps</h2>
     <p class="section-sub">No tools, no opening the hood, and no mechanic jargon&mdash;works on every gas and hybrid car sold in the U.S. since 1996.</p>
@@ -273,7 +357,7 @@ def build_obd_clinic(cfg):
       <article class="card">
         <div class="step-badge" aria-hidden="true">2</div>
         <h3>Connect Your Phone or Laptop</h3>
-        <p>Open OBD Clinic on your Android phone&mdash;or try it in 60 seconds with zero install in <strong>Chrome or Edge</strong> on a Windows, Mac, Linux, or Chromebook laptop. No account is required, and it stays polite around your car stereo and earbuds.</p>
+        <p>Open OBD Clinic on your Android phone&mdash;or try it in 60 seconds with zero install in <strong>Chrome or Edge</strong> on a Windows, Mac, Linux, or Chromebook laptop. Core scanning, recording, and offline PDFs need no account (optional Google Sign-In unlocks server Health Checks and extended brand Car Files), and it stays polite around your car stereo and earbuds.</p>
       </article>
       <article class="card">
         <div class="step-badge" aria-hidden="true">3</div>
@@ -334,7 +418,7 @@ def build_obd_clinic(cfg):
           <span class="badge">Shop Accounts</span>
         </div>
         <h3>Small Shops &amp; Mobile Mechanics</h3>
-        <p>A fast, no-nonsense Bluetooth companion for mobile calls and service bays that respects your trade and never pushes fake ranked-fix gimmicks.</p>
+        <p>A fast, no-nonsense Bluetooth companion for mobile calls and service bays that respects your trade and never pushes single-part &ldquo;magic fix&rdquo; gimmicks.</p>
         <ul class="card-list">
           <li><strong>100% offline core, unlimited cars:</strong> Live data, Mode 03/07/0A codes, I/M readiness, offline PDF customer reports, and CSV/JSONL exports need no account or Wi-Fi.</li>
           <li><strong>Transparent daily tiers:</strong> Standard signed-in accounts include server Health Checks &amp; brand Car Files for up to <strong>3 different cars/day</strong>.</li>
@@ -400,7 +484,7 @@ def build_obd_clinic(cfg):
           </tr>
           <tr>
             <th scope="row">Pricing &amp; Privacy</th>
-            <td class="col-highlight"><strong>No subscription</strong>, no per-VIN fees, zero ads/GPS</td>
+            <td class="col-highlight"><strong>No forced subscription</strong> (core free; optional Pro / Ask AI via Google Play), no per-VIN fees, zero ads/GPS/data brokers</td>
             <td>~$5 one-time; local logs</td>
             <td>Free (ads) + Pro / sub</td>
             <td>~$100+ dongle or ~$60&ndash;$100/yr sub</td>
@@ -433,14 +517,14 @@ def build_obd_clinic(cfg):
           <tr>
             <th scope="row">Online Lookups (No Account)</th>
             <td><span class="tag-ok">None</span></td>
-            <td>Official NHTSA safety recalls &amp; owner complaints, NHTSA VIN spec decode, public OBDb signal sets, and optional <em>Ask AI</em> (only when you tap it).</td>
+            <td>Official NHTSA safety recalls &amp; owner complaints, NHTSA VIN spec decode, public OBDb signal sets, and optional <em>Ask AI</em> (only when you tap it; sends your question + scrubbed readings snapshot ephemerally to Google Gemini API, not stored on our servers).</td>
             <td><strong>Unlimited lookups.</strong> Sends year/make/model + at most the <strong>first 8&ndash;11 VIN characters</strong> (never your unique 6-digit serial).</td>
           </tr>
           <tr>
             <th scope="row">Standard Account (Optional Google Sign-In)</th>
             <td>Optional Google Sign-In</td>
-            <td>Everything above + server-computed plain-English <strong>Health Checks &amp; Trends</strong>, proprietary multi-ECU brand Car Files (cached encrypted for offline reuse), phone &harr; desktop Web Bluetooth sync, and optional double opt-in email health digests.</td>
-            <td><strong>Up to 3 different cars / day</strong> for server Health Checks &amp; brand Car Files. <em>Note:</em> Linking a phone ties its shared drives to your account (no longer anonymous). Full in-app data/account deletion built in.</td>
+            <td>Everything above + server-computed plain-English <strong>Health Checks &amp; Trends</strong>, proprietary multi-ECU brand Car Files (cached encrypted for offline reuse), phone &harr; desktop Web Bluetooth sync, optional Pro / Ask AI upgrades via Google Play Billing, and optional double opt-in email health digests <em>(activates at public Play release)</em>.</td>
+            <td><strong>Up to 3 different cars / day</strong> for server Health Checks &amp; brand Car Files. <em>Note:</em> Linking a phone ties its shared drives to your account (no longer anonymous). In-app data &amp; account deletion built in (de-identified scanner speed stats &amp; short-lived anti-abuse counters are retained; see <a href="privacy.html#delete-account">OBD Clinic Privacy Policy</a>).</td>
           </tr>
           <tr>
             <th scope="row">Shop Account</th>
@@ -451,6 +535,7 @@ def build_obd_clinic(cfg):
         </tbody>
       </table>
     </div>
+    <p class="table-scroll-hint">Swipe horizontally on smaller screens to view all columns.</p>
 
     <h2 id="trust" class="section-title">Trust, Privacy &amp; Permissions at a Glance</h2>
     <p class="section-sub">OBD Clinic is <strong>privacy-first, closed-source</strong> software (not open-source): our diagnostic rules and custom brand layouts are proprietary, while our permissions, zero-CDN bundled UI, and offline network behavior are strictly minimal and independently verifiable.</p>
@@ -498,11 +583,13 @@ def build_obd_clinic(cfg):
         </tbody>
       </table>
     </div>
+    <p class="table-scroll-hint">Swipe horizontally on smaller screens to view all columns.</p>
 
     <section class="contact-box" aria-label="Engineering privacy and coexistence commitments">
+      <p><strong>Zero Insurance / Data-Broker Guarantee:</strong> Never sold or shared with insurance companies, LexisNexis, Verisk, or data brokers; zero GPS collection. Architecturally, OBD Clinic never reads GPS coordinates, never uploads your unique 6-digit VIN serial number, and keeps local drive recordings on your device by default.</p>
       <p><strong>Shared Bluetooth footprint:</strong> Your phone&apos;s Bluetooth is shared with earbuds, smartwatches, car stereos, and sometimes medical BLE devices. On Android 8+, OBD Clinic runs <strong>0 idle timer scans</strong>, filters strictly to adapters this phone has recorded with (<strong>&le;3 filters</strong>), limits car-stereo wakeups to a <strong>30-minute window</strong>, and holds <strong>0 open GATT handles</strong> when idle.</p>
-      <p><strong>Permanent local retention &amp; VIN cap:</strong> Unsynced drives remain on your phone permanently; synced drives trim locally after 30 days to keep storage lean. Optional cloud lookups truncate VINs to at most <strong>8&ndash;11 characters</strong>&mdash;never your unique 6-digit vehicle serial number.</p>
-      <p><strong>Privacy-first, closed-source &amp; verifiable:</strong> OBD Clinic is closed-source (not FOSS), with zero ads, zero trackers, and all UI assets bundled locally. Inspect offline network traffic anytime with NetGuard, RethinkDNS, or Chrome DevTools on the Web Bluetooth app. <a href="../privacy.html">Read the studio Privacy Policy &rarr;</a></p>
+      <p><strong>Permanent local retention, VIN cap &amp; processors:</strong> Unsynced drives remain on your phone permanently; synced drives trim locally after 30 days to keep storage lean. Optional cloud features use <strong>Supabase</strong> (backend/storage), <strong>Google Gemini API</strong> (ephemeral Ask AI), <strong>Resend</strong> (future opt-in email digests at public launch), and public <strong>NHTSA</strong> databases, with VINs truncated to at most <strong>8&ndash;11 characters</strong>.</p>
+      <p><strong>Privacy-first, closed-source &amp; verifiable:</strong> OBD Clinic is closed-source (not FOSS), with zero ads, zero trackers, and all UI assets bundled locally. Inspect offline network traffic anytime with NetGuard, RethinkDNS, or Chrome DevTools on the Web Bluetooth app. <a href="privacy.html">Read the OBD Clinic Privacy Policy &rarr;</a> &middot; <a href="privacy.html#delete-account">Delete account &amp; data &rarr;</a></p>
     </section>
 
     <h2 id="adapters" class="section-title">Supported Bluetooth OBD-II Adapters</h2>
@@ -583,7 +670,7 @@ def build_obd_clinic(cfg):
       <details class="faq-item">
         <summary>Will plugging an adapter into my car hurt it, void my warranty, or drain my car battery?</summary>
         <div class="faq-body">
-          <p>No. OBD Clinic is read-only (plus standard trouble code clearing)&mdash;it listens to the same diagnostic port your mechanic and state inspection station use, and will not void your warranty. To avoid battery drain when parked for days, either unplug the adapter when finished or choose an adapter with automatic sleep mode (like the Vgate iCar Pro BLE or OBDLink CX/MX+).</p>
+          <p><strong>Software side:</strong> OBD Clinic cannot flash, code, or modify ECU firmware. It is strictly read-only (standard OBD-II + read-only UDS <code>0x22</code> queries, plus standard trouble code clearing), never sends extended-session switches (<code>0x10 03</code>), and never touches steering, airbag, or ADAS modules. Reading OBD-II data does not void your warranty&mdash;though avoid clearing codes right before a dealer warranty visit so the technician can see the original freeze-frame data. <strong>Hardware side:</strong> Use a reputable auto-sleep adapter (like Vgate iCar Pro BLE or OBDLink CX/MX+) rather than leaving an ultra-cheap $5 no-name clone permanently plugged in; if a defective clone ever causes a dash glitch, unplugging it immediately restores the bus.</p>
         </div>
       </details>
       <details class="faq-item">
@@ -605,9 +692,9 @@ def build_obd_clinic(cfg):
         </div>
       </details>
       <details class="faq-item">
-        <summary>I have an iPhone&mdash;can I still use OBD Clinic?</summary>
+        <summary>What about iPhone, iOS, Apple CarPlay, or Android Auto head units?</summary>
         <div class="faq-body">
-          <p>There is no iPhone app yet (Android 7.0+ via Google Play). However, if you have a Windows, Mac, Linux, or Chromebook laptop with Bluetooth and a BLE adapter, you can use our <strong>free Web Bluetooth version</strong> directly in Google Chrome or Microsoft Edge with no software download required. (iPhone Safari does not support Web Bluetooth.)</p>
+          <p>Right now OBD Clinic is <strong>Android (7.0+) + desktop Chrome/Edge Web Bluetooth</strong> only. There is no iPhone/iOS app and no CarPlay or Android Auto head-unit projection app (OBD Clinic is deliberately screen-free while driving, and we are focusing on Android before promising any iOS timeline). If you use an iPhone, you can still use our <strong>free Web Bluetooth version</strong> on any Windows, Mac, Linux, or Chromebook laptop with a BLE adapter. (iPhone Safari does not support Web Bluetooth.)</p>
         </div>
       </details>
     </section>
@@ -659,32 +746,148 @@ def build_obd_clinic(cfg):
     <h3 class="faq-group-title">Privacy, Permissions &amp; Beta</h3>
     <section class="faq-list">
       <details class="faq-item">
-        <summary>Is OBD Clinic open-source, and why does Android 8&ndash;11 ask for Location permission?</summary>
+        <summary>How do you make money? Are you selling driving data to insurance companies or planning a post-beta rug-pull?</summary>
         <div class="faq-body">
-          <p>OBD Clinic is <strong>privacy-first, closed-source</strong> software (diagnostic rules and brand layouts are studio IP), with zero ads, zero tracking SDKs, and zero external CDNs. Android 8&ndash;11 requires Location permission at the OS level solely to scan for BLE devices&mdash;OBD Clinic never collects, stores, or transmits GPS coordinates (and sets <code>neverForLocation</code> on Android 12+).</p>
+          <p><strong>Never.</strong> We never sell, rent, or share driving data, VINs, or personal info with insurance companies, telematics brokers (such as LexisNexis or Verisk), or ad networks&mdash;and OBD Clinic collects zero GPS data. Everything that runs locally on your phone (live readings, Mode 03/07/0A codes, I/M readiness, local drive recording, offline PDF reports, and CSV/JSONL exports) has zero ongoing server cost to us, so there is <strong>no forced subscription</strong> and no rug-pull. Optional paid upgrades with real server or AI costs (such as optional Pro features, Ask AI usage via Google Play Billing, or high-volume Shop Accounts) fund development directly&mdash;and you can export all your local logs from drive #1.</p>
+        </div>
+      </details>
+      <details class="faq-item">
+        <summary>Why does the Google Play URL say <code>com.dmitry.obd2prolink</code>?</summary>
+        <div class="faq-body">
+          <p>OBD Clinic started as an independent project originally called <em>OBD2 Pro Link</em> before it was renamed to <strong>OBD Clinic</strong> under Dark Silicon Labs. Google Play permanently locks an app&apos;s package ID after the first upload&mdash;changing it would force existing testers to uninstall and lose their local history&mdash;so the original package ID remains in the Play URL. Same independent developer, cleaner product name.</p>
+        </div>
+      </details>
+      <details class="faq-item">
+        <summary>Is OBD Clinic open-source, what does Google Sign-In access, and why does Android 8&ndash;11 ask for Location?</summary>
+        <div class="faq-body">
+          <p>OBD Clinic is <strong>privacy-first, closed-source</strong> software (diagnostic rules and brand layouts are studio IP), with zero ads, zero tracking SDKs, and zero external CDNs. Core scanning and local recording require <strong>no account</strong>. If you opt into Google Sign-In for server Health Checks, brand Car Files, or phone&harr;desktop sync, it uses system-browser PKCE OAuth with minimal scope (<code>openid email profile</code> only&mdash;zero Gmail, Drive, or Contacts access). Android 8&ndash;11 requires Location permission at the OS level solely to scan for BLE devices&mdash;OBD Clinic never collects, stores, or transmits GPS coordinates (and sets <code>neverForLocation</code> on Android 12+). <a href="privacy.html">Read full OBD Clinic Privacy Policy &rarr;</a></p>
         </div>
       </details>
       <details class="faq-item">
         <summary>How do I send beta feedback, bug reports, or vehicle requests?</summary>
         <div class="faq-body">
-          <p>Email us anytime at <a href="mailto:{rep_email}">{rep_email}</a> or <a href="mailto:{sup_email}">{sup_email}</a>{gh_note}. Include your phone model &amp; Android version, app version (tap the top-left icon &rarr; About), Bluetooth adapter model, and vehicle year/make/model (no full 17-character VIN needed).</p>
+          <p>Email us anytime at <a href="mailto:{sup_email}">{sup_email}</a>{gh_note}. Include your phone model &amp; Android version, app version (tap the top-left icon &rarr; About), Bluetooth adapter model, and vehicle year/make/model (no full 17-character VIN needed). <em>(Note: <code>{rep_email}</code> is outbound-only for future opt-in email health digests.)</em></p>
         </div>
       </details>
     </section>
 
-    <h2 class="section-title">Beta Feedback &amp; Support</h2>
+    <h2 id="support" class="section-title">Beta Feedback &amp; Support</h2>
     <section class="contact-box">
-      <p><strong>Reports &amp; Beta Feedback:</strong> <a href="mailto:{rep_email}">{rep_email}</a></p>
-      <p><strong>General Support &amp; Shop Accounts:</strong> <a href="mailto:{sup_email}">{sup_email}</a></p>
+      <p><strong>Beta Feedback, Bug Reports &amp; Shop Accounts:</strong> <a href="mailto:{sup_email}">{sup_email}</a></p>
+      <p><strong>Privacy &amp; Data Deletion:</strong> <a href="mailto:{esc(cfg['legal_email'])}">{esc(cfg['legal_email'])}</a> &middot; <a href="privacy.html#delete-account">Account Deletion Guide</a></p>
+      <p><strong>Automated Email Digests (Outbound Only):</strong> <code>{rep_email}</code> <em>(opt-in digests activate at public Play release; do not send support emails there).</em></p>
       <p><strong>GitHub Studio Org:</strong> {f'<a href="{gh_safe}" rel="noopener noreferrer">{gh_safe}</a>' if gh_safe != '#' else 'Dark Silicon Labs'} <em>(OBD Clinic itself is privacy-first closed-source.)</em></p>
     </section>"""
+    domain = str(cfg.get("domain", "")).strip()
+    obd_ld = None
+    if domain:
+        obd_ld = [
+            {
+                "@context": "https://schema.org",
+                "@type": "SoftwareApplication",
+                "name": "OBD Clinic",
+                "applicationCategory": "UtilitiesApplication",
+                "operatingSystem": "Android 7.0+, Web Bluetooth (Chrome, Edge)",
+                "url": f"https://{domain}/obd-clinic/",
+                "offers": {
+                    "@type": "Offer",
+                    "price": "0",
+                    "priceCurrency": "USD",
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": cfg["brand_name"],
+                    "url": f"https://{domain}/",
+                },
+            }
+        ]
     return shell_page(
         cfg,
         "OBD Clinic",
         body,
         prefix="../",
         active="obd",
-        description="OBD Clinic by Dark Silicon Labs — plain-English car diagnostics, live health checks, hands-free drive recording, and multi-ECU scans for Android and Web Bluetooth.",
+        description="OBD Clinic by Dark Silicon Labs — plain-English OBD2 car diagnostics, hands-free drive recording, read-only multi-ECU scans, and offline PDF reports for Android and Web Bluetooth.",
+        canonical_path="/obd-clinic/",
+        page_title="OBD Clinic — Plain-English OBD2 Car Diagnostics (Android & Web)",
+        json_ld_list=obd_ld,
+    )
+
+def build_obd_privacy(cfg):
+    llc = esc(cfg["llc_legal_name"])
+    eff = esc(cfg["effective_date"])
+    sup = esc(cfg["support_email"])
+    leg = esc(cfg["legal_email"])
+    obd = cfg.get("obd_clinic", {})
+    web_url = safe_url(obd.get("web_app_url", "{{WEB_APP_URL}}"))
+    rep_email = esc(obd.get("reports_email", "reports@darksiliconlabs.com"))
+    body = f"""    <article class="legal-doc">
+      <h1>OBD Clinic &mdash; Privacy Policy</h1>
+      <p class="meta"><strong>Effective Date:</strong> {eff} &middot; <strong>Publisher:</strong> {llc} &middot; <strong>Package:</strong> <code>com.dmitry.obd2prolink</code></p>
+
+      <div class="callout callout-emerald">
+        <strong>Summary:</strong> OBD Clinic is an automotive diagnostics app published by {llc}. It shows <strong>no ads</strong>, includes <strong>no third-party advertising or cross-app tracking SDKs</strong>, <strong>never collects GPS location</strong>, and <strong>never sells or shares your driving data with insurance companies, LexisNexis, Verisk, or data brokers</strong>. Diagnostic sharing, server Health Checks, accounts, and email health reports are strictly opt-in (off by default).
+      </div>
+
+      <h2>1. Data Collected &amp; How It Is Used</h2>
+      <ul>
+        <li><strong>On-Device Vehicle Diagnostics &amp; VIN:</strong> When connected to an OBD-II Bluetooth adapter, the app reads vehicle telemetry (RPM, speed, temperatures, fuel trims, battery metrics, fault codes) and the Vehicle Identification Number (VIN) to display live diagnostics and keep local health logs on your phone.</li>
+        <li><strong>Opt-In Anonymous Car Data Sharing (Off by Default):</strong> Only if you explicitly turn on <em>Share anonymous car data</em> in Setup or <em>Settings &rarr; App</em>, the app uploads one summary per drive over HTTPS to our <strong>Supabase</strong> backend to improve fault detection and model support. Each upload contains a random app-generated install ID (UUID), the first <strong>11 characters of the VIN</strong> (year/make/model/plant&mdash;never the unique 6-digit vehicle serial number), vehicle make/model/year, odometer reading, per-signal min/max/average ranges, supported PID flags, diagnostic trouble codes, and the name of the OBD-II scanner with how well it answered (reply time, missed replies; never its Bluetooth address). After each drive it also uploads that drive&apos;s compressed full sensor log to private Supabase Storage. VINs in the log are truncated to the first 11 characters. No GPS location, name, or email is included.</li>
+        <li><strong>Optional Account (Google Sign-In):</strong> Reading your car, trouble codes, local recording, and offline PDF reports require no account; server Health Checks and proprietary brand Car Files require an account. If you choose to sign in with Google (via system-browser PKCE OAuth), we request minimal scope (<code>openid email profile</code>&mdash;never Gmail, Drive, or Contacts) and store your name and email address with the list of phones and computers you link. Once a phone is linked (by signing in on it or entering a code from the web version), its shared drives belong to your account and are <strong>no longer anonymous</strong>: they appear when you sign in on another device or the web version, and the developer can see which account they belong to. Drives recorded on a computer stay in that browser unless you choose to upload them. If you request a Shop Account, we also store the shop name you provide.</li>
+        <li><strong>Optional Automated Email Health Reports (Off by Default):</strong> When enabled at public Play release, if you enter your email address in Settings and confirm via double opt-in, your email address and optional greeting name are stored in Supabase tied to your install ID and delivered via <strong>Resend</strong> (from outbound-only <code>{rep_email}</code>) for monthly vehicle digests, 5,000-mile reports, and post-drive fault alerts. Every email includes a one-tap unsubscribe link.</li>
+        <li><strong>Recall &amp; Owner-Complaint Lookup:</strong> To show official U.S. <strong>NHTSA</strong> recalls, owner complaints, and service bulletins, the app sends your vehicle&apos;s year, make, model, and at most the first <strong>11 characters of the VIN</strong> (never the unique 6-digit serial) over HTTPS to our Supabase backend, which queries NHTSA and caches results per model for 7 days without storing personal identifiers. On desktop Web Bluetooth, requesting brand signal sets sends year, make, model, and the first <strong>8 VIN characters</strong> (year/make/model kept up to 2 days for car-count limits).</li>
+        <li><strong>Health Checks:</strong> Health findings are computed on our server and require an account. Only if you turn on <em>Share anonymous car data</em> or tap <em>Turn on health checks</em>, the app or web version sends recent drive summary numbers (min/max/average, drive start/length), vehicle year/make/model/engine/nickname, trouble codes, your responses to earlier findings, the random install ID, and a scrambled car code derived from the first 11 VIN characters (never the raw VIN or location). The server responds immediately without storing the readings. For anti-abuse integrity, it retains drive start/length and a one-way fingerprint for 7 days, scrambled car code + Y/M/M for up to 2 days (to enforce the 3 cars/day standard limit; higher for Shop Accounts), scrambled IP request counts for up to 2 days, and a pause note if impossible/synthetic drives trigger a pause.</li>
+        <li><strong>Reading Check &amp; Opt-In Platform Discovery:</strong> Only with <em>Share anonymous car data</em> enabled: Reading Check compares recorded readings against expected signals using the first 11 VIN characters so missing signals can be retried; Shared Platform Discovery shares which read-only diagnostic requests your car&apos;s modules answered, learned signal labels, and module part/software numbers (never serial numbers or full VIN), keyed by install ID + first 8 VIN characters + model year.</li>
+        <li><strong>Optional Ask AI Assistant:</strong> If you tap <em>Ask AI</em>, the question you type and a scrubbed snapshot of current vehicle readings (with identifying fields removed) are sent over HTTPS through our Supabase backend to the <strong>Google Gemini API</strong> to generate an answer. Your question text is <strong>not</strong> stored on our servers; we store only per-install usage counts and token totals to enforce plan limits.</li>
+        <li><strong>In-App Purchases &amp; Optional Upgrades:</strong> Core local diagnostics have no forced subscription. Optional Pro and AI Add-on upgrades are processed by <strong>Google Play Billing</strong>; we verify purchase tokens server-side with Google Play and store entitlement status in Supabase tied to your install ID. We never see or store payment card details.</li>
+        <li><strong>VIN Specification Lookup &amp; Car Files:</strong> Unfamiliar vehicles may be decoded via the public U.S. <strong>NHTSA vPIC</strong> service using only the first 11 VIN characters. Car Files (brand-specific read-only signal definitions) are fetched from our server using the first 8 VIN characters, Y/M/M/engine, and install ID, cached encrypted on your device for offline reuse, and deleted when you sign out.</li>
+        <li><strong>Zero-CDN Bundled Interface:</strong> All screens, styles, fonts, and charts are bundled inside the app. Offline scans generate zero outbound network traffic.</li>
+      </ul>
+
+      <h2>2. Device Permissions</h2>
+      <ul>
+        <li><strong>Bluetooth / Nearby Devices:</strong> Used exclusively to connect to your paired Bluetooth OBD-II adapter and detect your car stereo cue. On Android 8+, OBD Clinic runs 0 idle timer scans, &le;3 known-adapter filters, and holds 0 open GATT handles when idle.</li>
+        <li><strong>Location (Android 8&ndash;11 Only):</strong> Requested on older Android OS versions solely because Android requires Location permission to scan for BLE devices. OBD Clinic <strong>never</strong> collects, stores, or transmits GPS coordinates (and declares <code>neverForLocation</code> on Android 12+).</li>
+        <li><strong>Notifications (Android 13+, Optional):</strong> Used for active drive-recording status, critical fault warnings, and end-of-drive summaries&mdash;never marketing spam.</li>
+      </ul>
+
+      <h2>3. Data Sharing, Retention &amp; Local Trim</h2>
+      <ul>
+        <li><strong>Zero Insurance / Data-Broker Sharing:</strong> Data is never sold, rented, or shared with insurance companies, telematics brokers (such as LexisNexis or Verisk), advertisers, or data brokers.</li>
+        <li><strong>Service Providers Only:</strong> We use <strong>Supabase</strong> (database, sign-in, serverless functions, private storage), <strong>Google Sign-In</strong> (only if you create an account), <strong>Google Gemini API</strong> (only when you tap Ask AI), <strong>Resend</strong> (only if you opt into email health reports), <strong>NHTSA</strong> public APIs (recalls/vPIC), and <strong>Google Play</strong> (billing verification).</li>
+        <li><strong>Local Retention &amp; 30-Day Synced Trim:</strong> Unsynced drives stay on your phone permanently and are never auto-deleted. Already-synced drives trim locally after <strong>30 days</strong> to keep phone storage lean. You can export your data (PDF/CSV/JSONL) from drive #1.</li>
+        <li><strong>In-App Shared Data Deletion:</strong> Turn off <em>Share anonymous car data</em> anytime and tap <strong>Delete my shared data</strong> in <em>Settings &rarr; App</em>. This immediately deletes your install record, vehicles, drive summaries, full drive logs, health reports, and email report preferences from Supabase. De-identified scanner performance stats (scanner model name, reply time, missed replies, readings/min, vehicle Y/M/M, app version, and month&mdash;with no user, install, VIN, or drive identifier) are retained.</li>
+        <li><strong>Data on Your Phone:</strong> Clear app storage in Android settings or uninstall OBD Clinic.</li>
+      </ul>
+
+      <h2 id="delete-account">4. Delete Your OBD Clinic Account and Data</h2>
+      <p>You can permanently delete your OBD Clinic account and synced data in any of three ways:</p>
+      <ol>
+        <li><strong>In the Android app:</strong> Open <em>Settings &rarr; App &rarr; Your account</em>, tap <em>Delete account</em>, confirm Google Sign-In, type <code>DELETE</code>, and tap <em>Delete everything</em>.</li>
+        <li><strong>On the Web Bluetooth app:</strong> Open the <a href="{web_url}" rel="noopener noreferrer">OBD Clinic Web App</a>, sign in, tap your name &rarr; <em>Delete account</em>, and type <code>DELETE</code> to confirm.</li>
+        <li><strong>By email (without the app):</strong> Email <a href="mailto:{leg}?subject=Delete%20my%20OBD%20Clinic%20account">{leg}</a> from your account&apos;s email address and request account deletion.</li>
+      </ol>
+      <p><strong>Deleted immediately:</strong> Your name and email address, account settings, linked phones/computers list, and from every linked device all vehicles, drive summaries, full drive logs, health reports, and email report preferences.</p>
+      <p><strong>Retained (de-identified or anti-abuse):</strong></p>
+      <ul>
+        <li>De-identified scanner performance statistics (<code>scanner_history</code>) with nothing that identifies you, your phone, your VIN, or a drive.</li>
+        <li>Records keyed only by random install ID (without your name or email): Google Play purchase entitlement records, Ask AI usage counts, and opt-in shared platform discovery capabilities.</li>
+        <li>If Health Checks were paused due to impossible/synthetic drives, a pause note and reason under a random ID, plus short-lived (2&ndash;7 day) anti-abuse counters described in Section 1.</li>
+      </ul>
+      <p>To also request removal of records stored under your random install ID, email <a href="mailto:{leg}">{leg}</a>.</p>
+
+      <h2>5. Contact</h2>
+      <p>{llc}<br>Privacy &amp; Data Deletion: <a href="mailto:{leg}">{leg}</a><br>General Support &amp; Beta Feedback: <a href="mailto:{sup}">{sup}</a><br><a href="./">&larr; Back to OBD Clinic</a> &middot; <a href="../privacy.html">Studio Privacy Policy</a></p>
+    </article>"""
+    return shell_page(
+        cfg,
+        "OBD Clinic Privacy Policy",
+        body,
+        prefix="../",
+        active="privacy",
+        description="OBD Clinic Privacy Policy — how Dark Silicon Labs handles local vehicle diagnostics, optional Google Sign-In, Supabase storage, Gemini Ask AI, NHTSA lookups, and account deletion.",
+        canonical_path="/obd-clinic/privacy.html",
+        page_title=f"OBD Clinic Privacy Policy — {cfg['brand_name']}",
     )
 
 def build_privacy(cfg):
@@ -693,6 +896,7 @@ def build_privacy(cfg):
     sup = esc(cfg["support_email"])
     leg = esc(cfg["legal_email"])
     addr = esc(cfg["business_address"])
+    obd_link = ' (see the <a href="obd-clinic/privacy.html">OBD Clinic Privacy Policy</a> and <a href="obd-clinic/privacy.html#delete-account">Account Deletion Guide</a>)' if cfg.get("obd_clinic") else ""
     body = f"""    <article class="legal-doc">
       <h1>Privacy Policy</h1>
       <p class="meta"><strong>Effective Date:</strong> {eff} &middot; <strong>Publisher:</strong> {llc}</p>
@@ -702,27 +906,35 @@ def build_privacy(cfg):
       <h2>1. Local-First Design &amp; Data We Do Not Collect</h2>
       <ul>
         <li><strong>On-device processing where possible:</strong> Many of our utilities (including browser-based calculators, tax estimators, and local diagnostic apps) process your inputs directly on your device.</li>
-        <li><strong>No sale of personal data:</strong> We do not sell, rent, or trade personal information to third parties or data brokers.</li>
+        <li><strong>No sale of personal data:</strong> We do not sell, rent, or trade personal information to third parties, insurance companies, telematics brokers (such as LexisNexis or Verisk), or data brokers.</li>
         <li><strong>No third-party ad trackers:</strong> Our studio website and offline apps do not embed third-party advertising networks or behavioral tracking pixels.</li>
       </ul>
 
       <h2>2. This Website and Each App</h2>
       <ul>
-        <li><strong>This website:</strong> has no cookies, analytics or tracking scripts. It is hosted on GitHub Pages, and GitHub may log visitors' IP addresses for security under the GitHub Privacy Statement.</li>
-        <li><strong>Each app:</strong> has its own privacy notice, shown in the app or on its store listing, that lists exactly what that app collects, why, and where it is sent. Where an app's notice differs from this page, the app's notice applies to that app.</li>
-        <li><strong>Paid features:</strong> if an app offers paid plans, billing is handled by Google Play or another store under its own privacy policy.</li>
+        <li><strong>This website:</strong> has no cookies, analytics or tracking scripts. It is hosted on GitHub Pages, and GitHub may log visitors&apos; IP addresses for security under the GitHub Privacy Statement.</li>
+        <li><strong>Each app:</strong> has its own privacy notice{obd_link}, shown in the app or on its store listing, that lists exactly what that app collects, why, and where it is sent. Where an app&apos;s notice differs from this page, the app&apos;s notice applies to that app.</li>
+        <li><strong>Paid features:</strong> if an app offers optional paid upgrades or plans, billing is handled by Google Play or another store under its own privacy policy.</li>
       </ul>
 
       <h2>3. Data Retention &amp; Deletion</h2>
       <p>Data stored locally on your phone or browser remains under your control and can be cleared at any time via in-app reset controls or by uninstalling the app. For any account or support-email records you have sent us, email <a href="mailto:{leg}">{leg}</a> to request access or deletion.</p>
 
-      <h2>4. Children's Privacy</h2>
+      <h2>4. Children&apos;s Privacy</h2>
       <p>Our applications are not directed to children under 13, and we do not knowingly collect personal information from children.</p>
 
       <h2>5. Contact Us</h2>
       <p>{llc}<br>{addr + "<br>" if addr else ""}Privacy &amp; Legal: <a href="mailto:{leg}">{leg}</a><br>Support: <a href="mailto:{sup}">{sup}</a></p>
     </article>"""
-    return shell_page(cfg, "Privacy Policy", body, prefix="", active="privacy")
+    return shell_page(
+        cfg,
+        "Privacy Policy",
+        body,
+        prefix="",
+        active="privacy",
+        description=f"Privacy Policy for {cfg['brand_name']} websites and local-first software — zero ads, zero trackers, zero data-broker sharing, and transparent opt-in data handling.",
+        canonical_path="/privacy.html",
+    )
 
 def build_terms(cfg):
     llc = esc(cfg["llc_legal_name"])
@@ -754,27 +966,47 @@ def build_terms(cfg):
       <h2>5. Governing Law &amp; Contact</h2>
       <p>These Terms are governed by the laws of the {state}, without regard to conflict-of-law principles. Questions may be directed to <a href="mailto:{leg}">{leg}</a>.</p>
     </article>"""
-    return shell_page(cfg, "Terms of Service", body, prefix="", active="terms")
+    return shell_page(
+        cfg,
+        "Terms of Service",
+        body,
+        prefix="",
+        active="terms",
+        description=f"Terms of Service for {cfg['brand_name']} websites and applications, including automotive diagnostic and informational tool disclaimers.",
+        canonical_path="/terms.html",
+    )
 
-def check_privacy_and_placeholders(dist_dir, allow_placeholders):
+def check_privacy_and_placeholders(dist_dir, allow_placeholders, strict_placeholders=False):
     # Ensure no placeholder brackets, external CDNs, inline styles, personal leaks, or patent-risky phrases exist
     placeholder_pat = re.compile(r"\[(?:STUDIO_NAME|CMRA STREET ADDRESS|BUSINESS PHONE)|\+1 \(000\) 000-0000")
+    mustache_pat = re.compile(r"\{\{[A-Z0-9_]+\}\}")
     cdn_pat = re.compile(r"https?://(?:fonts\.googleapis\.com|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com)")
-    personal_leak_pat = re.compile(r"dsolovyo-debug\.github\.io|dmitry|solovyov", re.IGNORECASE)
+    personal_leak_pat = re.compile(
+        r"dsolovyo-debug\.github\.io|dsolovyo@gmail\.com|(?<!com\.)dmitry(?!\.obd2prolink)|solovyov",
+        re.IGNORECASE,
+    )
     inline_style_pat = re.compile(r"\sstyle\s*=", re.IGNORECASE)
     patent_pat = re.compile(
-        r"ranks?\s+most\s+likely|most\s+likely\s+fix|likely\s+fixes|predicts?\s+(?:repairs?|failures?)\s+by\s+mileage|learns?\s+from\s+repairs?",
+        r"ranks?\s+(?:most\s+likely|fixes?|repairs?)|most\s+(?:likely|common)\s+fix(?:es)?|"
+        r"likely\s+fix(?:es)?|top\s+fix(?:es)?|verified\s+fix(?:es)?|"
+        r"fix\s+probabilit|repair\s+scor|mileage[- ]based\s+(?:failure|repair|predict)|"
+        r"predicts?\s+(?:repairs?|failures?)\s+by\s+mileage|learns?\s+from\s+(?:user\s+|owner\s+)?repairs?|"
+        r"crowdsourced\s+(?:fix|repair)",
         re.IGNORECASE,
     )
     pages = ["index.html", "privacy.html", "terms.html"]
     if os.path.exists(os.path.join(dist_dir, "obd-clinic", "index.html")):
         pages.append(os.path.join("obd-clinic", "index.html"))
+    if os.path.exists(os.path.join(dist_dir, "obd-clinic", "privacy.html")):
+        pages.append(os.path.join("obd-clinic", "privacy.html"))
 
     for fname in pages:
         with open(os.path.join(dist_dir, fname), "r", encoding="utf-8") as f:
             txt = f.read()
         if not allow_placeholders and placeholder_pat.search(txt):
             raise SystemExit(f"ERROR: Unfilled placeholder detected in {fname}. Edit config.json before production deploy.")
+        if strict_placeholders and mustache_pat.search(txt):
+            raise SystemExit(f"ERROR: Unfilled {{{{...}}}} placeholder detected in {fname} (--strict-placeholders).")
         if cdn_pat.search(txt):
             raise SystemExit(f"ERROR: External CDN reference detected in {fname}.")
         if personal_leak_pat.search(txt):
@@ -789,6 +1021,7 @@ def main():
     p.add_argument("config", help="Path to config.json")
     p.add_argument("--out", default="dist", help="Output directory")
     p.add_argument("--allow-placeholders", action="store_true", help="Allow template placeholders for preview builds")
+    p.add_argument("--strict-placeholders", action="store_true", help="Fail if any {{...}} token remains in built HTML")
     args = p.parse_args()
 
     with open(args.config, "r", encoding="utf-8") as f:
@@ -827,12 +1060,15 @@ def main():
         os.makedirs(obd_dir, exist_ok=True)
         with open(os.path.join(obd_dir, "index.html"), "w", encoding="utf-8") as f:
             f.write(build_obd_clinic(cfg))
-        built_files.append("obd-clinic/index.html")
+        with open(os.path.join(obd_dir, "privacy.html"), "w", encoding="utf-8") as f:
+            f.write(build_obd_privacy(cfg))
+        built_files.extend(["obd-clinic/index.html", "obd-clinic/privacy.html"])
 
     with open(os.path.join(args.out, ".nojekyll"), "w", encoding="utf-8") as f:
         f.write("")
     if cfg.get("domain"):
         dom = cfg["domain"].strip()
+        lastmod = esc(cfg.get("build_date", "2027-01-02"))
         with open(os.path.join(args.out, "CNAME"), "w", encoding="utf-8") as f:
             f.write(dom + "\n")
         with open(os.path.join(args.out, "robots.txt"), "w", encoding="utf-8") as f:
@@ -844,14 +1080,15 @@ def main():
         ]
         if cfg.get("obd_clinic"):
             urls.insert(1, (f"https://{dom}/obd-clinic/", "weekly", "0.9"))
+            urls.insert(2, (f"https://{dom}/obd-clinic/privacy.html", "monthly", "0.6"))
         url_entries = "\n".join(
-            f"  <url>\n    <loc>{esc(u)}</loc>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
+            f"  <url>\n    <loc>{esc(u)}</loc>\n    <lastmod>{lastmod}</lastmod>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
             for u, freq, prio in urls
         )
         with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
             f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{url_entries}\n</urlset>\n')
 
-    check_privacy_and_placeholders(args.out, args.allow_placeholders)
+    check_privacy_and_placeholders(args.out, args.allow_placeholders, strict_placeholders=args.strict_placeholders)
     print(f"Built static studio site into {args.out}/ ({', '.join(built_files)})")
 
 if __name__ == "__main__":

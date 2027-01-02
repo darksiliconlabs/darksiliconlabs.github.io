@@ -1,4 +1,4 @@
-/* Dark Silicon Labs — Zero-CDN Studio Site Stylesheet (v1.4.0)
+/* Dark Silicon Labs — Zero-CDN Studio Site Stylesheet (v1.5.0)
  * Dark-first hardware/diagnostics lab aesthetic, high-contrast WCAG AA, zero external resources.
  */
 
@@ -74,10 +74,48 @@ a:hover {
 
 a:focus-visible,
 button:focus-visible,
-summary:focus-visible {
+summary:focus-visible,
+.table-wrap:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
   border-radius: 4px;
+}
+
+main:focus {
+  outline: none;
+}
+
+/* Restore underlines on inline prose, table, callout & footer links (WCAG 1.4.1) */
+main p a:not(.btn),
+main li a:not(.btn),
+main td a:not(.btn),
+.callout a:not(.btn),
+.beta-footnote a,
+footer a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+[id] {
+  scroll-margin-top: 84px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 8px;
+  z-index: 100;
+  background: var(--accent);
+  color: #04101f;
+  font-weight: 700;
+  padding: 10px 16px;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 12px;
 }
 
 .wrap {
@@ -112,7 +150,8 @@ header {
   gap: 11px;
   background: none;
   border: none;
-  padding: 4px 2px;
+  min-height: 44px;
+  padding: 6px 4px;
   color: var(--text-strong);
   font-size: 1.05rem;
   font-weight: 700;
@@ -151,8 +190,10 @@ nav ul {
 }
 
 nav a {
-  display: inline-block;
-  padding: 7px 11px;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 11px;
   border-radius: 8px;
   color: var(--muted);
   font-size: 0.93rem;
@@ -170,7 +211,8 @@ nav a.nav-cta {
   background: var(--accent);
   color: #04101f;
   font-weight: 700;
-  padding: 7px 14px;
+  min-height: 44px;
+  padding: 8px 14px;
 }
 
 nav a.nav-cta:hover {
@@ -178,8 +220,8 @@ nav a.nav-cta:hover {
   color: #04101f;
 }
 
-main {
-  padding: 40px 0 64px;
+main.wrap {
+  padding: 40px 20px 64px;
 }
 
 /* Typography & Eyebrows */
@@ -291,7 +333,7 @@ code {
 .btn-secondary {
   background: var(--surface-2);
   color: var(--text-strong);
-  border-color: var(--border-strong);
+  border-color: #4f6f9e;
 }
 
 .btn-secondary:hover {
@@ -325,6 +367,49 @@ code {
   color: #a7f3d0;
   background: var(--emerald-bg);
   border-color: var(--emerald-border);
+}
+
+/* On-Page Quick Navigation */
+.quick-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 12px;
+  margin: -14px 0 28px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scrollbar-width: thin;
+}
+
+.quick-nav a {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.quick-nav a:hover {
+  color: var(--text-strong);
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.quick-nav a.quick-nav-cta {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-bright);
 }
 
 /* Flagship Spotlight */
@@ -654,6 +739,7 @@ code {
 }
 
 .table-scroll-hint {
+  display: none;
   margin: 8px 0 0;
   font-size: 0.82rem;
   color: var(--muted);
@@ -811,13 +897,11 @@ code {
 .faq-item summary {
   list-style: none;
   cursor: pointer;
-  padding: 16px 20px;
+  position: relative;
+  display: block;
+  padding: 16px 46px 16px 20px;
   font-weight: 700;
   color: var(--text-strong);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
 }
 
 .faq-item summary::-webkit-details-marker {
@@ -826,10 +910,14 @@ code {
 
 .faq-item summary::after {
   content: "+";
+  position: absolute;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
   font-family: var(--font-mono);
   font-size: 1.2rem;
   color: var(--accent-bright);
-  flex-shrink: 0;
+  line-height: 1;
 }
 
 .faq-item[open] summary::after {
@@ -916,6 +1004,20 @@ footer {
   gap: 12px;
 }
 
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+}
+
+footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 2px;
+}
+
 /* About Dialog */
 dialog#aboutDlg {
   border: 1px solid var(--border-strong);
@@ -943,7 +1045,8 @@ dialog#aboutDlg::backdrop {
 
 .dlg-close {
   margin-top: 16px;
-  padding: 9px 18px;
+  min-height: 44px;
+  padding: 10px 18px;
   border-radius: 8px;
   border: none;
   background: var(--accent);
@@ -957,7 +1060,21 @@ dialog#aboutDlg::backdrop {
 }
 
 /* Responsive */
+@media (max-width: 900px) {
+  .table-scroll-hint {
+    display: block;
+  }
+
+  .table-wrap {
+    box-shadow: inset -18px 0 18px -18px rgba(56, 189, 248, 0.45);
+  }
+}
+
 @media (max-width: 860px) {
+  [id] {
+    scroll-margin-top: 124px;
+  }
+
   .spotlight {
     grid-template-columns: 1fr;
     padding: 24px;
@@ -969,6 +1086,23 @@ dialog#aboutDlg::backdrop {
 }
 
 @media (max-width: 640px) {
+  header {
+    position: static;
+  }
+
+  [id] {
+    scroll-margin-top: 20px;
+  }
+
+  main.wrap {
+    padding: 20px 20px 48px;
+  }
+
+  .eyebrow {
+    border-radius: 10px;
+    line-height: 1.35;
+  }
+
   .hero,
   .beta-box,
   .contact-box,
@@ -989,8 +1123,25 @@ dialog#aboutDlg::backdrop {
     gap: 4px;
   }
 
-  nav a {
-    padding: 6px 9px;
+  nav a,
+  nav a.nav-cta {
+    min-height: 44px;
+    padding: 8px 11px;
     font-size: 0.88rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .btn,
+  .card {
+    transition: none;
+  }
+
+  .btn:hover {
+    transform: none;
   }
 }

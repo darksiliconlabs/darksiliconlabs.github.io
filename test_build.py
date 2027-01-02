@@ -59,45 +59,122 @@ def main():
         r_js = subprocess.run(["node", "--check", os.path.join(dist, "app.js")], capture_output=True, text=True)
         assert r_js.returncode == 0, f"app.js syntax error: {r_js.stderr}"
 
-        # 5. Dark Silicon Labs config (pre-LLC, v1.4.0): must build for production, with no "LLC" claim,
-        #    no address/phone rows, CNAME + robots.txt + sitemap.xml, OBD Clinic page, OG card, and About popup.
+        # 5. Dark Silicon Labs config (pre-LLC, v1.5.0): must build for production, with no "LLC" claim,
+        #    no address/phone rows, CNAME + robots.txt + sitemap.xml, OBD Clinic + Privacy pages, OG PNG card, JSON-LD, and About popup.
         dsl_cfg = os.path.join(ROOT, "config.darksiliconlabs.json")
         dsl_out = os.path.join(tmp, "dsl")
         r_dsl = subprocess.run([PY, os.path.join(ROOT, "build.py"), dsl_cfg, "--out", dsl_out], capture_output=True, text=True)
         assert r_dsl.returncode == 0, f"Dark Silicon Labs production build failed: {r_dsl.stderr}"
-        for fname in ("index.html", "privacy.html", "terms.html", os.path.join("obd-clinic", "index.html")):
+
+        # 5a. --strict-placeholders MUST reject unfilled {{...}} tokens during production deploy
+        r_strict_fail = subprocess.run(
+            [PY, os.path.join(ROOT, "build.py"), dsl_cfg, "--out", os.path.join(tmp, "dsl_strict"), "--strict-placeholders"],
+            capture_output=True, text=True
+        )
+        assert r_strict_fail.returncode != 0, "Expected --strict-placeholders to reject unfilled {{...}} tokens"
+
+        all_pages = (
+            "index.html",
+            "privacy.html",
+            "terms.html",
+            os.path.join("obd-clinic", "index.html"),
+            os.path.join("obd-clinic", "privacy.html"),
+        )
+        descriptions = set()
+        for fname in all_pages:
             txt = open(os.path.join(dsl_out, fname), "r", encoding="utf-8").read()
             assert "LLC" not in txt, f"'LLC' must not appear before the LLC exists ({fname})"
             assert "Business Address" not in txt and "Business Phone" not in txt, f"Empty contact rows rendered in {fname}"
             assert "support@darksiliconlabs.com" in txt and 'id="aboutDlg"' in txt
+            assert "Site Version:</strong> v1.5.0" in txt, f"Expected v1.5.0 in {fname}"
+            assert "&copy; 2027 Dark Silicon Labs" in txt, f"Expected 2027 copyright year in {fname}"
             assert "Build Time:</strong> 20" in txt, f"Build time not filled in {fname}"
             assert "Content-Security-Policy" in txt, f"Missing CSP in {fname}"
             assert " style=" not in txt, f"Inline style attribute violates style-src 'self' in {fname}"
+            assert 'class="skip-link"' in txt, f"Missing skip-link in {fname}"
+            assert 'id="main-content" tabindex="-1" class="wrap"' in txt, f"Missing main-content landmark in {fname}"
+            assert '<link rel="canonical" href="https://darksiliconlabs.com/' in txt, f"Missing canonical in {fname}"
+            assert '<meta property="og:url" content="https://darksiliconlabs.com/' in txt, f"Missing og:url in {fname}"
+            assert 'https://darksiliconlabs.com/assets/og-card.png' in txt, f"OG image must be PNG in {fname}"
+            assert 'og-card.svg' not in txt, f"OG image must not reference .svg in {fname}"
+            assert 'href="#top"' in txt, f"Missing Back to top link in {fname}"
+            assert "dsolovyo@gmail.com" not in txt and "dsolovyo-debug.github.io" not in txt, f"Personal leak in {fname}"
+            import re as _re
+            m_desc = _re.search(r'<meta name="description" content="([^"]+)"', txt)
+            assert m_desc, f"Missing meta description in {fname}"
+            descriptions.add(m_desc.group(1))
+        assert len(descriptions) == len(all_pages), f"Expected unique meta descriptions across all {len(all_pages)} pages, got {len(descriptions)}"
+
+        # 5b. Validate JSON-LD on / and /obd-clinic/
+        home_html = open(os.path.join(dsl_out, "index.html"), "r", encoding="utf-8").read()
+        m_org = _re.search(r'<script type="application/ld\+json">(.*?)</script>', home_html)
+        assert m_org, "Missing Organization JSON-LD on index.html"
+        org_ld = json.loads(m_org.group(1))
+        assert org_ld.get("@type") == "Organization", f"Unexpected JSON-LD type on home: {org_ld}"
 
         obd_html = open(os.path.join(dsl_out, "obd-clinic", "index.html"), "r", encoding="utf-8").read()
+        m_app = _re.search(r'<script type="application/ld\+json">(.*?)</script>', obd_html)
+        assert m_app, "Missing SoftwareApplication JSON-LD on obd-clinic/index.html"
+        app_ld = json.loads(m_app.group(1))
+        assert app_ld.get("@type") == "SoftwareApplication", f"Unexpected JSON-LD type on obd-clinic: {app_ld}"
+
         assert "{{GOOGLE_GROUP_URL}}" in obd_html, "Missing {{GOOGLE_GROUP_URL}} placeholder on OBD Clinic page"
         assert "{{PLAY_OPTIN_URL}}" in obd_html, "Missing {{PLAY_OPTIN_URL}} placeholder on OBD Clinic page"
         assert "{{WEB_APP_URL}}" in obd_html, "Missing {{WEB_APP_URL}} placeholder on OBD Clinic page"
+        assert 'class="quick-nav"' in obd_html, "Missing quick-nav bar on OBD Clinic page"
+        assert obd_html.count('class="table-scroll-hint"') == 3, "Expected scroll hints on all 3 tables"
+        assert "No Forced Subscription" in obd_html and "No Subscriptions" not in obd_html, "Must use 'No Forced Subscription'"
+        assert "mailto:reports@darksiliconlabs.com" not in obd_html, "reports@ must not be a beta feedback mailto"
+        assert "LexisNexis" in obd_html and "Verisk" in obd_html, "Missing Zero Insurance / Data-Broker Guarantee"
+        assert "com.dmitry.obd2prolink" in obd_html, "Missing Play package ID FAQ"
+        assert 'href="privacy.html"' in obd_html and 'href="privacy.html#delete-account"' in obd_html, "Missing OBD Clinic privacy policy links"
         assert "Vgate iCar Pro BLE" in obd_html and "OBDLink" in obd_html, "Missing adapter section on OBD Clinic page"
         assert "How It Works in 3 Simple Steps" in obd_html, "Missing 3-step guide on OBD Clinic page"
         assert "Built for Every Kind of Driver" in obd_html, "Missing 4-persona section on OBD Clinic page"
         assert "How OBD Clinic Compares" in obd_html, "Missing comparison table on OBD Clinic page"
         assert "Offline vs. Optional Account" in obd_html, "Missing offline/account/shop tier table on OBD Clinic page"
         assert "Trust, Privacy &amp; Permissions at a Glance" in obd_html, "Missing trust & permissions table on OBD Clinic page"
-        assert "class=\"table-wrap\"" in obd_html, "Tables must be wrapped in responsive .table-wrap containers"
+        assert 'class="table-wrap"' in obd_html, "Tables must be wrapped in responsive .table-wrap containers"
         assert "0x22" in obd_html and "ATCRA" in obd_html, "Missing DIY/hybrid technical proof points"
         assert "Mode 0A" in obd_html and "PDF Vehicle Health Report" in obd_html, "Missing used-car PPI & offline PDF hooks"
         assert "Shop Account" in obd_html and "3 different cars" in obd_html, "Missing shop account & daily limit disclosure"
         assert "closed-source" in obd_html and "Wi-Fi adapters" in obd_html, "Missing closed-source or Wi-Fi exclusion disclosure"
         assert "0 open GATT handles" in obd_html and "after 30 days" in obd_html, "Missing Bluetooth footprint or drive retention disclosure"
         assert "Open in Chrome" in obd_html and "Join group" in obd_html, "Missing Closed Beta bounce-trap protections"
-        assert os.path.isfile(os.path.join(dsl_out, "assets", "og-card.svg")), "Missing assets/og-card.svg"
+
+        obd_priv = open(os.path.join(dsl_out, "obd-clinic", "privacy.html"), "r", encoding="utf-8").read()
+        assert 'id="delete-account"' in obd_priv, "Missing #delete-account anchor in obd-clinic/privacy.html"
+        assert "Supabase" in obd_priv and "Google Gemini API" in obd_priv and "Resend" in obd_priv and "NHTSA" in obd_priv
+        assert "30 days" in obd_priv and "LexisNexis" in obd_priv and "legal@darksiliconlabs.com" in obd_priv
+
+        # 5c. Expanded patent guardrail must catch subtle patent-risk phrases
+        pat_cfg = dict(cfg)
+        pat_cfg["tagline"] = "Shows verified fixes and top fixes by repair score."
+        pat_cfg_path = os.path.join(tmp, "patent_fail.json")
+        with open(pat_cfg_path, "w", encoding="utf-8") as f:
+            json.dump(pat_cfg, f)
+        r_pat = subprocess.run([PY, os.path.join(ROOT, "build.py"), pat_cfg_path, "--out", os.path.join(tmp, "pat_out")], capture_output=True, text=True)
+        assert r_pat.returncode != 0, "Expected expanded patent_pat to reject 'verified fixes' / 'top fixes'"
+
+        # 5d. Verify og-card.png exists and is 1200x630
+        og_png = os.path.join(dsl_out, "assets", "og-card.png")
+        assert os.path.isfile(og_png), "Missing assets/og-card.png"
+        with open(og_png, "rb") as f:
+            hdr = f.read(24)
+        assert hdr[:8] == b"\x89PNG\r\n\x1a\n", "og-card.png is not a valid PNG"
+        w = int.from_bytes(hdr[16:20], "big")
+        h = int.from_bytes(hdr[20:24], "big")
+        assert (w, h) == (1200, 630), f"Expected og-card.png to be 1200x630, got {w}x{h}"
+
         assert os.path.isfile(os.path.join(dsl_out, "assets", "logo.svg")), "Missing assets/logo.svg"
         assert open(os.path.join(dsl_out, "CNAME")).read().strip() == "darksiliconlabs.com"
         assert "Sitemap: https://darksiliconlabs.com/sitemap.xml" in open(os.path.join(dsl_out, "robots.txt")).read()
-        assert "https://darksiliconlabs.com/obd-clinic/" in open(os.path.join(dsl_out, "sitemap.xml")).read()
+        sitemap_txt = open(os.path.join(dsl_out, "sitemap.xml")).read()
+        assert "https://darksiliconlabs.com/obd-clinic/" in sitemap_txt
+        assert "https://darksiliconlabs.com/obd-clinic/privacy.html" in sitemap_txt
+        assert "<lastmod>" in sitemap_txt
 
-        print("ALL BIZ-09 v1.4.0 TESTS PASSED (placeholder guard, Dark Silicon Labs + OBD Clinic, persona upgrades, XSS/safeUrl, CSP, patent guardrail, About popup, node --check)!")
+        print("ALL BIZ-09 v1.5.0 TESTS PASSED (placeholder guard + --strict-placeholders, Dark Silicon Labs + OBD Clinic + Privacy, OG PNG 1200x630, canonical/JSON-LD, A11y/UX, red-team FAQs, XSS/safeUrl, CSP, expanded patent guardrail, About popup, node --check)!")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

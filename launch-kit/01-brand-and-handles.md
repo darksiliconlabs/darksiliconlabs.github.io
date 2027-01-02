@@ -5,9 +5,9 @@
 - **Studio Brand:** **Dark Silicon Labs** (`https://darksiliconlabs.com`)
   - Role: Independent software studio building privacy-first diagnostic, automotive, finance, and utility tools.
   - Contact emails:
-    - Support & Shop Account Requests: `support@darksiliconlabs.com` (active via Cloudflare Email Routing)
-    - Legal & Privacy: `legal@darksiliconlabs.com` (active via Cloudflare Email Routing)
-    - Automated Vehicle Reports: `reports@darksiliconlabs.com` (configured for Resend outbound delivery; activates at public Play release / Gate 4)
+    - Support, Beta Feedback & Shop Account Requests: `support@darksiliconlabs.com` (active inbound via Cloudflare Email Routing — use this for all user/beta feedback)
+    - Legal & Privacy: `legal@darksiliconlabs.com` (active inbound via Cloudflare Email Routing)
+    - Automated Vehicle Reports (**Outbound-Only**): `reports@darksiliconlabs.com` (configured for Resend outbound delivery only; activates at public Play release / Gate 4 — **never list as an inbound beta-feedback address**)
 - **Flagship Product:** **OBD Clinic** (`com.dmitry.obd2prolink`, currently `v5.10.10` in Google Play Closed Testing)
   - Role: Privacy-first, closed-source Android + Web Bluetooth OBD2 car diagnostics app that turns raw sensor data and trouble codes into plain-English vehicle health checks, hands-free drive records, and offline PDF reports.
 
@@ -27,7 +27,9 @@
 | **Read-only safety (no ECU coding)** | "Read-only standard OBD-II and UDS (`0x22`) queries plus standard DTC clearing. Never flashes or codes ECUs, never runs bi-directional actuator resets, and never sends invasive `0x10 03` session switches to safety-critical systems." | "Does BMW/VAG coding," "bi-directional actuator tests," or "works on every module of every car ever made." |
 | **Verified signals over raw dumps** | "Cross-checks auxiliary 12V readings against standard ECU voltage, flags static or doubtful signals instead of showing bogus numbers, and shows exact module coverage in Reading Check." | "100% guaranteed PID accuracy on every vehicle." |
 | **Hands-free depth & shared Bluetooth** | "Automatic whole-drive recording with a polite shared Bluetooth footprint (zero idle timer scans on Android 8+, zero open GATT handles when idle—won't interfere with car stereos, earbuds, or medical BLE devices)." | "Always-on background scanning" or "replaces a physical mechanic inspection." |
-| **Local-first & transparent accounts** | "No ads, no GPS tracking, no data brokers. Core scanning, codes, local drive logging, and offline PDF reports work with no account; optional Google Sign-In unlocks server Health Checks, multi-device sync, and email reports (linking a phone ties its shared drives to your account)." | "100% offline" (be accurate: basic reading, recording, and PDF reports work offline; server health checks, NHTSA lookups, Ask AI, and email reports require internet). |
+| **Zero insurance / data-broker sharing** | "We never sell, rent, or share driving data, VINs, or personal info with insurance companies, telematics brokers (like LexisNexis or Verisk), or ad networks. Architecturally, OBD Clinic never collects GPS coordinates and never uploads your unique 6-digit VIN serial." | "Monetizing driving behavior," "insurer partnerships," or leaving free drive logging open to telematics-brokering assumptions. |
+| **No forced subscription (honest business model)** | "Core local diagnostics (live readings, Mode 03/07/0A codes, I/M readiness, local drive recording, offline PDF reports, CSV/JSONL exports) are free and offline with **no forced subscription** and no rug-pull. Optional future Pro / Ask AI upgrades (via Google Play Billing) and high-volume Shop Accounts fund ongoing server costs directly—so you're the customer, never the product." | Unqualified `"No Subscriptions"` or `"100% free forever for everything"` (contradicts optional Pro / Ask AI Play Billing upgrades and `terms.html`). |
+| **Local-first & transparent accounts** | "No ads, no GPS tracking, no insurance or data-broker sharing. Core scanning, codes, local drive logging, and offline PDF reports work with no account; optional Google Sign-In (`openid email profile` PKCE via system browser—no Gmail/Drive/Contacts access) unlocks server Health Checks, multi-device sync, and email reports (linking a phone ties its shared drives to your account)." | "100% offline" (be accurate: basic reading, recording, and PDF reports work offline; server health checks, NHTSA lookups, Ask AI, and email reports require internet). |
 | **No per-VIN fees & Shop Accounts** | "Track multiple family vehicles with no per-VIN paywalls. Local offline scanning is unlimited; standard signed-in accounts cover up to 3 different cars/day for server health checks and brand-specific car files, and **Shop Accounts** with higher daily limits are available on request at `support@darksiliconlabs.com`." | "Unlimited free cloud server checks for commercial fleets" or hiding the 3 cars/day standard limit. |
 | **Respect for hardware** | "Works with standard Bluetooth Classic and BLE ELM327-compatible adapters (Vgate iCar Pro BLE, OBDLink MX+/CX, ELM327—usually ~$25–$35 for everyday use). Bluetooth only; Wi-Fi adapters and locked proprietary dongles are not supported." | "Requires our proprietary $99 dongle" or claiming Wi-Fi / BlueDriver / Carly dongle support. |
 
@@ -54,7 +56,7 @@
 > Independent software studio building privacy-first diagnostic, automotive, and utility tools. Makers of OBD Clinic. Zero ad trackers. https://darksiliconlabs.com
 
 ### Dark Silicon Labs — Long Bio
-> Dark Silicon Labs is an independent software studio focused on practical, privacy-first tools for automotive diagnostics, personal finance, and everyday engineering. Our flagship product, OBD Clinic, connects to standard Bluetooth OBD2 adapters on Android and desktop Web Bluetooth (Chrome/Edge) to deliver read-only multi-ECU scans, automatic drive recording, offline PDF vehicle health reports, and plain-English diagnostics—without ads, GPS tracking, per-VIN paywalls, or third-party data brokers.
+> Dark Silicon Labs is an independent software studio focused on practical, privacy-first tools for automotive diagnostics, personal finance, and everyday engineering. Our flagship product, OBD Clinic, connects to standard Bluetooth OBD2 adapters on Android and desktop Web Bluetooth (Chrome/Edge) to deliver read-only multi-ECU scans, automatic drive recording, offline PDF vehicle health reports, and plain-English diagnostics—without ads, GPS tracking, per-VIN paywalls, or insurance/data-broker sharing.
 
 ### OBD Clinic — Short Bio (Technical / Social, ~155 chars)
 > Plain-English OBD2 car diagnostics for Android & Web Bluetooth. Read-only multi-ECU scans, auto drive logging, offline PDF reports & recalls. No ads or GPS.
@@ -63,7 +65,7 @@
 > Understand Check Engine Lights in plain English. Plug in a ~$25 Bluetooth OBD2 adapter for health checks, recalls & typical repair ranges. No ads or GPS.
 
 ### OBD Clinic — Long Bio
-> OBD Clinic connects to your standard Bluetooth OBD2 adapter to read your car's computers and explain what's going on in plain English. Record drives automatically in the background, run parked read-only multi-ECU scans across engine, transmission, hybrid/EV, climate, and TPMS modules, inspect used cars with Mode 03/07/0A codes and I/M readiness, export 100% offline PDF Vehicle Health Reports, check official NHTSA recalls and owner complaints, and review alphabetical possible causes with typical repair cost ranges. Built by Dark Silicon Labs as privacy-first, closed-source software: no ads, no GPS location tracking, no per-VIN paywalls, and opt-in cloud features you can export or delete anytime.
+> OBD Clinic connects to your standard Bluetooth OBD2 adapter to read your car's computers and explain what's going on in plain English. Record drives automatically in the background, run parked read-only multi-ECU scans across engine, transmission, hybrid/EV, climate, and TPMS modules, inspect used cars with Mode 03/07/0A codes and I/M readiness, export 100% offline PDF Vehicle Health Reports, check official NHTSA recalls and owner complaints, and review alphabetical possible causes with typical repair cost ranges. Built by Dark Silicon Labs as privacy-first, closed-source software: no ads, no GPS location tracking, zero insurance/LexisNexis/Verisk/data-broker sharing, no per-VIN paywalls, no forced subscription on local core diagnostics, and opt-in cloud features you can export or delete anytime.
 
 ---
 
@@ -75,9 +77,10 @@ Preferred handle hierarchy:
 
 ### Do-Not-Post & Moderation Rules (Read Before Posting Anywhere)
 - **NEVER post to `r/fossdroid` or F-Droid forums:** Those communities strictly require OSI-approved open-source licenses. OBD Clinic is **privacy-first, closed-source** software; posting there violates their rules and causes deserved backlash.
-- **Mod-approval required before posting:** `r/Cartalk`, `r/MechanicAdvice`, `r/whatcarshouldibuy`, and `r/usedcars` strictly restrict self-promotion. Always message moderators first or lead with an approved educational guide.
-- **`r/privacy` / `r/degoogle` hygiene:** Never drop unsolicited promo posts. Only participate in allowed recommendation threads with upfront closed-source disclosure.
-- **No spam / burst posting:** Space community posts 2–4 days apart and reply genuinely to every comment.
+- **Mandatory modmail required before posting:** `r/Cartalk`, `r/whatcarshouldibuy`, and `r/usedcars` strictly restrict self-promotion. Always message moderators first, never pre-type `[Mod-Approved]` in draft titles, and collapse non-tester-sub posts to **1 link** (`https://darksiliconlabs.com/obd-clinic/`).
+- **High-removal-risk / thread-or-forum-only channels:** `r/MechanicAdvice` is strictly a car-repair Q&A sub (do not rely on it—use GarageJournal / diagnostic forums or modmail-cleared `r/AskAMechanic` instead); standalone `r/Android` `[Beta]` promo is routinely removed (Saturday App Appreciation thread or Gate 4 public Play only); unsolicited `r/AndroidAuto` posts risk Off-Topic removal because OBD Clinic is not a head-unit projection app (modmail or comment-only).
+- **`r/privacy` / `r/degoogle` hygiene:** Never drop unsolicited promo posts. Only participate in allowed recommendation threads with upfront closed-source + zero-insurance/data-broker + minimal OAuth scope disclosure.
+- **No spam / burst posting:** Space Wave 1 posts **24–48 hours apart** and Wave 2/3 community posts **2–4 days apart**, and reply genuinely to every comment.
 
 ### Already Live / Configured
 - [x] **Domain & DNS (`darksiliconlabs.com`)** — Registered and managed in Cloudflare; DNS-only records already point to GitHub Pages (`darksiliconlabs.github.io`), managed declaratively via `cloudflare/darksiliconlabs.com.json` and `cloudflare.yml`.
@@ -105,8 +108,8 @@ Preferred handle hierarchy:
   - Only create a Discord server once beta volume exceeds what GitHub/email can handle cleanly (e.g., 50+ active testers). Channels if created: `#announcements`, `#adapter-compatibility`, `#vehicle-coverage`, `#bug-reports`.
 
 ### To Set Up Before Gate 4 (Production + Email Reports)
-- [ ] **Resend Account (`reports@darksiliconlabs.com`)**
-  - Create Resend account and add `darksiliconlabs.com` sending domain.
+- [ ] **Resend Account (`reports@darksiliconlabs.com` — Outbound-Only)**
+  - Create Resend account and add `darksiliconlabs.com` sending domain (outbound automated digests only; keep `support@darksiliconlabs.com` for all inbound beta/support email).
   - Add Resend SPF, DKIM, and DMARC TXT/MX records to Cloudflare (`cloudflare/darksiliconlabs.com.json`).
   - Store `RESEND_API_KEY` in Supabase secrets (triggers automatic enablement of the already-deployed `obd-monthly-digest` and email report UI).
 - [ ] **Google Play Store Assets**

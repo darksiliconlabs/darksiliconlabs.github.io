@@ -24,12 +24,12 @@ Plain-English Check Engine Light help, multi-ECU scan & auto drive recorder.
 
 ---
 
-## 3. Full Description (~3,750 / 4,000 characters)
+## 3. Full Description (3,969 / 4,000 characters)
 
 ```text
-Check Engine Light just turn on? OBD Clinic connects to a standard ~$25 Bluetooth OBD2 adapter (sold separately; Wi-Fi adapters not supported) and explains what your car's computers are seeing—in plain English, so you can walk into the shop informed.
+Check Engine Light just turn on? OBD Clinic connects to a standard Bluetooth OBD2 adapter (sold separately; Wi-Fi adapters not supported) and explains what your car's computers are seeing—in plain English, so you can walk into the shop informed.
 
-Plug into the port under your steering wheel in 5 seconds—no tools, no opening the hood. Check a sudden dashboard light, inspect a used car before you buy, track a family garage, or log drives hands-free—with zero ads, zero GPS tracking, and no forced subscriptions.
+Plug into the port under your steering wheel in 5 seconds—no tools, no opening the hood. Check a sudden dashboard light, inspect a used car before you buy, track a family garage, or log drives hands-free—with zero ads, zero GPS tracking, zero insurance or data-broker sharing, and no forced subscription.
 
 PLAIN-ENGLISH DIAGNOSTICS & POSSIBLE CAUSES
 • Read and clear standard trouble codes with plain-English explanations—no cryptic hex codes.
@@ -53,11 +53,11 @@ READ-ONLY MULTI-ECU SCANS & ADAPTER DIAGNOSTICS
 
 MULTI-CAR HOUSEHOLDS, WEB COMPANION & SHOP USE
 • Track multiple family cars with no per-VIN paywalls and one-tap switching.
-• Free Chrome/Edge Web Bluetooth companion on Windows, macOS, Linux, and Chromebook (BLE adapters; no iOS Safari).
-• Core scanning, codes, local logging, and offline PDF reports require no account or internet. Standard signed-in accounts cover up to 3 different cars/day for server health checks and brand car files; higher-limit Shop Accounts are available on request at support@darksiliconlabs.com.
+• Companion Chrome/Edge Web Bluetooth web app on desktop (Windows, macOS, Linux, Chromebook; BLE adapters).
+• Core local diagnostics are free with no forced subscription, account, or internet; optional Pro and Ask AI upgrades are available via Google Play. Standard signed-in accounts cover up to 3 different cars/day for server health checks and brand car files; higher-limit Shop Accounts are available on request at support@darksiliconlabs.com.
 
 PRIVACY-FIRST BY DESIGN (CLOSED-SOURCE)
-• Zero ads, zero tracking SDKs, and zero GPS collection (Android 8–11 requests Location solely for OS BLE scanning).
+• Zero ads, zero tracking SDKs, zero GPS collection, and zero sharing of driving data with insurers, telematics brokers (LexisNexis/Verisk), or data brokers (Android 8–11 requests Location solely for OS BLE scanning).
 • Unsynced local drives stay on your phone permanently (already-synced drives trim locally after 30 days).
 • Optional Google Sign-In unlocks server Health Checks, Trends, multi-device sync, and opt-in email reports (linking a phone ties its shared drives to your account). Export or delete your data or account anytime in Settings.
 
@@ -73,17 +73,18 @@ COMPATIBLE HARDWARE & IMPORTANT NOTES
 
 Use these exact facts when filling out or updating the Play Console **Data Safety** declaration:
 
-- **Architecture:** Privacy-first, closed-source software. Zero ads, zero third-party advertising or analytics SDKs, zero cross-app tracking, and zero external CDN dependencies inside the app UI.
+- **Architecture:** Privacy-first, closed-source software. Zero ads, zero third-party advertising or analytics SDKs, zero cross-app tracking, zero insurance/LexisNexis/Verisk/data-broker sharing, and zero external CDN dependencies inside the app UI.
 - **Location:** **Not collected.** (`BLUETOOTH_SCAN` uses `neverForLocation` on Android 12+. If Play reviewers flag `ACCESS_FINE_LOCATION` on Android 8–11, note it is strictly required by older Android OS versions for BLE scanning and no GPS coordinates are ever read, stored, or transmitted.)
 - **Offline / Local-Only Default:** Reading live data, Mode 03/07/0A trouble codes, I/M readiness, recording whole drives locally, generating offline PDF Vehicle Health Reports, and exporting CSV/JSONL logs require **no account and upload nothing**. Unsynced local drives remain on-device permanently; only already-synced drives trim locally after 30 days.
 - **Optional Account (Google Sign-In):** Collects Name and Email address solely for account functionality (syncing linked phones/computers, server Health Checks & Trends, brand-specific Car Files, and Shop Accounts). **Transparency note:** once a user links a phone to an account, its *shared* drives are tied to that account so they sync across devices (they are no longer anonymous). Users can delete their account and all linked data directly in-app (`Settings -> App -> Your account -> Delete account`), on the web version, or by email.
 - **Opt-In Anonymous Car Data Sharing (Off by default):** When enabled without a linked account, uploads drive summaries, compressed sensor logs, scanner performance stats (model name, reply timing—never Bluetooth MAC address), and at most the **first 11 characters of the VIN** (year/make/model/plant only; never the unique 6-digit vehicle serial number). No GPS, name, or email is included. Deletable in-app (`Settings -> App -> Delete my shared data`).
 - **Health Checks & Car Files:** Sends drive min/max/avg metrics, vehicle year/make/model/engine, trouble codes, and a scrambled car code (or first 8 VIN chars for model signal lookup). Numbers are processed on the server to return findings and are not stored permanently; short-lived anti-abuse rate-limit hashes are kept up to 2 days (7 days for drive fingerprints).
 - **Optional Ask AI:** Sends the user's question + anonymized current readings snapshot over HTTPS to the Gemini API; question text is not stored on our servers (only usage/token counters per install).
-- **Optional Email Health Reports (Off by default; activates at public release / Gate 4):** Double opt-in email address stored only when confirmed, delivered via Resend (`reports@darksiliconlabs.com`), with one-tap unsubscribe.
-- **In-App Purchases:** Handled by Google Play Billing; purchase tokens verified server-side; payment card details are never seen or stored.
+- **Optional Email Health Reports (Off by default; activates at public release / Gate 4):** Double opt-in email address stored only when confirmed, delivered via Resend (`reports@darksiliconlabs.com` — outbound-only), with one-tap unsubscribe.
+- **In-App Purchases:** Optional Pro and Ask AI upgrades handled by Google Play Billing; purchase tokens verified server-side; payment card details are never seen or stored.
 - **Encryption in transit:** Yes (HTTPS/TLS for all network calls).
-- **Data deletion mechanism:** Yes, both in-app and via web URL (`https://darksiliconlabs.com/privacy.html` / studio-branded OBD Clinic privacy notice `#delete-account`).
+- **Privacy Policy URL:** `https://darksiliconlabs.com/obd-clinic/privacy.html`
+- **Data & Account deletion mechanism:** Yes, both in-app (`Settings -> App -> Your account -> Delete account` and `Settings -> App -> Delete my shared data`) and via web URL: `https://darksiliconlabs.com/obd-clinic/privacy.html#delete-account` (or `legal@darksiliconlabs.com`). Note: de-identified `scanner_history` metrics and short-lived anti-abuse rate-limit hashes are retained per the privacy policy.
 
 ---
 
@@ -109,7 +110,7 @@ Target resolution: **1080 × 1920 px** (9:16 portrait) for phone screenshots, da
 
 | # | Target Persona | Screen to Capture | Top Caption (Short, Scannable) | Visual Highlights |
 | :--- | :--- | :--- | :--- | :--- |
-| **1** | Everyday Driver | Home / Vehicle Health Overview | **Understand your car in plain English** | Clean health summary card, active vehicle badge (e.g., *2021 Compact Hybrid*), clear status pills, subtle *"Works with any ~$25 Bluetooth OBD2 plug"* cue, zero clutter. |
+| **1** | Everyday Driver | Home / Vehicle Health Overview | **Understand your car in plain English** | Clean health summary card, active vehicle badge (e.g., *2021 Compact Hybrid*), clear status pills, subtle *"Works with standard Bluetooth OBD2 adapters"* cue, zero clutter. |
 | **2** | Everyday + Used-Car Buyer | Trouble Codes, I/M Readiness & Possible Causes | **Check codes, readiness & typical costs** | Sample DTC card (e.g., `P0420` or `P0171`), Stored/Pending/Permanent + I/M Readiness badge, plain-English summary, alphabetical **Possible Causes** list with repair cost ranges. |
 | **3** | Everyday + Android Auto | Automatic Drive Recording | **Hands-free drive recording** | Completed drive summary showing duration, distance, coolant/battery/fuel trim ranges, automatic capture status, and polite Bluetooth note. |
 | **4** | DIY / Hybrid Enthusiast | Multi-ECU Deep Scan & Reading Check | **Go beyond generic engine codes** | Read-only Scan screen showing Engine, Transmission, Hybrid/EV, Climate, and TPMS modules + the 3-group **Reading Check** card (Basic / Standard / Brand). |

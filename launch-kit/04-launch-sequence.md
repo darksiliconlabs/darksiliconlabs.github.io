@@ -34,6 +34,9 @@ Each gate must pass its exit criteria before moving to the next gate. Do not ski
   - GitHub org `darksiliconlabs` and repo `darksiliconlabs/darksiliconlabs.github.io` exist.
   - `darksiliconlabs.com` DNS already points to GitHub Pages via Cloudflare (DNS-only).
   - `support@darksiliconlabs.com` and `legal@darksiliconlabs.com` inbound routing active via Cloudflare Email Routing.
+- **Cross-Repo & Production Placeholder Checklist (Gate 0.5 / Gate 1):**
+  - **Sync `obd2-pro-link-android` privacy & Data Safety before Production submission:** In a dedicated PR on `obd2-pro-link-android`, update `docs/play-data-safety.md` (currently stale from v5.8.77) and `privacy.html` so they match `https://darksiliconlabs.com/obd-clinic/privacy.html#delete-account` — switch Account Creation to OAuth (Google Sign-In) with in-app + web deletion, fix `Settings → App`, add the 30-day synced-drive local trim note, declare Health Checks / Shop Name / Platform Discovery / Car Files, and remove personal email (`dsolovyo@gmail.com`) and personal `github.io` URLs before resubmitting the Play Console Data Safety form.
+  - **Run strict placeholder verification before merging to `main`:** Once live `{{GOOGLE_GROUP_URL}}`, `{{PLAY_OPTIN_URL}}`, and `{{WEB_APP_URL}}` values are filled into `config.darksiliconlabs.json`, run `python3 build.py config.darksiliconlabs.json --out dist --strict-placeholders` (and `python3 test_build.py`) to confirm zero unfilled `{{...}}` tokens remain in `dist/`.
 - [ ] **Create Google Group & wire live URLs:**
   - Create public-join Google Group (`obd-clinic-beta`) and attach it to Play Console Closed Testing.
   - Set up feedback intake (`{{FEEDBACK_URL}}`) with the structured 5-line bug/adapter template.
@@ -58,10 +61,10 @@ Each gate must pass its exit criteria before moving to the next gate. Do not ski
 
 **Goal:** Cross Google Play's mandatory **12 opted-in testers for 14 continuous days** threshold with a comfortable buffer (target **20–25 opted-in testers** to absorb churn) and high retention.
 
-- [ ] **Day 1:** Post Wave 1 drafts from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md) to:
-  1. `r/AndroidClosedTesting` (actively do test-for-test replies)
-  2. `r/TestersCommunity`
-  3. `r/alphaandbetausers` (highlighting zero-install Chrome/Edge Web Bluetooth tryout)
+- [ ] **Days 1–3 (Space Wave 1 posts 24–48h apart to avoid Reddit spam filters on a newer account):** Post Wave 1 drafts from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md):
+  1. **Day 1:** `r/AndroidClosedTesting` (actively do test-for-test replies)
+  2. **Day 1–2 (24h+ later):** `r/TestersCommunity`
+  3. **Day 3:** `r/alphaandbetausers` (highlighting zero-install Chrome/Edge Web Bluetooth tryout; 1 link in body)
 - [ ] **Tester Retention & Bounce-Prevention Checklist:**
   - [ ] Every Wave 1 post includes the **same-Gmail-account** + **tap Join group** + **Open in Chrome** callout.
   - [ ] Every Wave 1 post includes the **60-second adapter-less test checklist** (open app, browse UI/Settings/About, check readability, reopen briefly every few days).
@@ -82,13 +85,13 @@ Each gate must pass its exit criteria before moving to the next gate. Do not ski
 
 **Goal:** Attract real drivers, DIYers, hybrid owners, and Android power users with diverse adapters and vehicle platforms to validate read-only multi-ECU sweeps, `ATCRA` clone recovery, signal sanity checks, and shared Bluetooth coexistence.
 
-- [ ] **Stagger Wave 2 posts (2–4 days apart)** from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md):
-  1. `r/obd2` (technical ELM327 / `ATCRA` / multi-ECU / signal-sanity audience)
-  2. `r/hybrids` (HV battery, inverter/transaxle temps, 12V sanity checks)
-  3. `r/AndroidAuto` (car-stereo cue & shared Bluetooth coexistence across Samsung/Pixel/Motorola)
-  4. XDA Developers (`Android Apps and Games` — permissions, zero-CDN, closed-source transparency)
-  5. `r/Android` (Weekend / App Showcase thread — check current sub rules)
-  6. Make-specific communities (`r/Hyundai`, `r/subaru`, `r/f150`) — tailored per sub
+- [ ] **Stagger Wave 2 posts (2–4 days apart; 1 link max outside XDA)** from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md):
+  1. `r/obd2` (technical ELM327 / `ATCRA` / multi-ECU / signal-sanity audience — 1 link)
+  2. `r/hybrids` (HV battery, inverter/transaxle temps, 12V sanity checks — dev disclosure in sentence 1, 1 link)
+  3. XDA Developers (`Android Apps and Games` — permissions, zero-CDN, closed-source transparency; direct beta links allowed)
+  4. `r/AndroidAuto` (**modmail required / high off-topic removal risk** — reframed around wireless-AA Bluetooth coexistence; if mods decline, comment-only)
+  5. `r/Android` (**high removal risk for standalone `[Beta]` promo** — Saturday App Appreciation thread or hold until Gate 4 public Play)
+  6. Make-specific communities (`r/Hyundai`, `r/subaru`, `r/f150`) — tailored per sub, 1 link
   - *Strict guardrail:* **Never post to `r/fossdroid` or F-Droid forums.** Only use the `r/privacy`-adjacent blurb in allowed recommendation threads.
 - [ ] **Track adapter & vehicle coverage (using the 3-line tester report template):**
   - Review `scanner_speed` / `scanner_drives` views in Supabase for adapter reply latency and `ATCRA` repair effectiveness.
@@ -105,12 +108,12 @@ Each gate must pass its exit criteria before moving to the next gate. Do not ski
 
 **Goal:** Expand to high-intent consumer, pre-purchase inspection (PPI), multi-car household, and independent shop audiences once technical stability and onboarding friction are proven smooth.
 
-- [ ] **Stagger Wave 3 posts (2–4 days apart)** from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md):
-  1. `r/whatcarshouldibuy` (**mod-approved** 5-minute PPI guide + Mode 03/07/0A, I/M readiness, offline PDF report)
-  2. `r/usedcars` (spotting cleared lights + offline PDF buyer reports + no per-VIN paywalls)
-  3. `r/Cartalk` (**mod-approved** everyday Check Engine Light & AutoZone comparison post)
-  4. `r/MechanicAdvice` (**mod-approved** mechanic-respecting post: zero ranked-fix gimmicks, 100% offline core, PDF/CSV/JSONL, Shop Accounts)
-  5. Mobile-mechanic & independent shop forums (GarageJournal, mobile mechanic groups)
+- [ ] **Stagger Wave 3 posts (2–4 days apart; 1 link max, never pre-type `[Mod-Approved]`)** from [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md):
+  1. `r/whatcarshouldibuy` (**mandatory modmail first** — truly app-agnostic 5-minute PPI guide + 1-link disclosure)
+  2. `r/usedcars` (**mandatory modmail first** — spotting cleared lights + offline PDF buyer reports + no per-VIN paywalls)
+  3. `r/Cartalk` (**mandatory modmail first** — direct everyday Check Engine Light UI-feedback post, no infomercial hook)
+  4. Mobile-mechanic & independent shop forums (GarageJournal, ScannerDanner / diagnostic forums, mobile mechanic groups) — *prioritize these over `r/MechanicAdvice`, which is strictly a repair Q&A sub with high removal risk*
+  5. `r/MechanicAdvice` (**high removal risk / repair Q&A only** — modmail-only, expect polite decline; fall back to `r/AskAMechanic` / `r/Tools` if allowed)
   6. Facebook Neighborhood / Parent Groups & Nextdoor (zero-jargon family-car post)
 - [ ] **Monitor consumer onboarding & Shop Account requests:**
   - Watch `support@darksiliconlabs.com` for adapter-buying questions, Android 6.0 APK requests, and **Shop Account** limit requests.
