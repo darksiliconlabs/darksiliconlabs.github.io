@@ -1,4 +1,4 @@
-/* Dark Silicon Labs — Zero-CDN Studio Site Stylesheet (v1.5.0)
+/* Dark Silicon Labs — Zero-CDN Studio Site Stylesheet (v1.6.0)
  * Dark-first hardware/diagnostics lab aesthetic, high-contrast WCAG AA, zero external resources.
  */
 
@@ -722,6 +722,44 @@ code {
   border-radius: 999px;
 }
 
+/* Self-Hosted Promo Video Showcase */
+.video-showcase {
+  margin: 26px 0 0;
+  background: linear-gradient(155deg, #101e38 0%, #0a1222 100%);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: 0 18px 42px rgba(2, 6, 16, 0.45);
+}
+
+.video-frame {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: #040811;
+  border: 1px solid var(--border-strong);
+}
+
+.video-showcase video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  background: #040811;
+}
+
+.video-caption {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+
 /* Responsive Data Tables (0px page overflow on narrow mobile) */
 .table-wrap {
   width: 100%;
@@ -1108,6 +1146,10 @@ dialog#aboutDlg::backdrop {
   .contact-box,
   .legal-doc {
     padding: 22px 18px;
+  }
+
+  .video-showcase {
+    padding: 12px;
   }
 
   .grid-2,

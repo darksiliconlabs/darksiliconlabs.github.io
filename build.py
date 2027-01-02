@@ -12,9 +12,12 @@ import re
 import shutil
 import sys
 
-CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'"
+CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; media-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
 PLACEHOLDER_TOKEN_RE = re.compile(r"^\{\{[A-Z0-9_]+\}\}$")
 SAFE_REL_URL_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._/#-]*$")
+
+def is_placeholder(val):
+    return bool(PLACEHOLDER_TOKEN_RE.fullmatch(str(val or "").strip()))
 
 def esc(val):
     return html.escape(str(val or ""), quote=True)
@@ -306,11 +309,57 @@ def build_index(cfg):
 
 def build_obd_clinic(cfg):
     obd = cfg.get("obd_clinic", {})
-    group_url = safe_url(obd.get("google_group_url", "{{GOOGLE_GROUP_URL}}"))
-    play_url = safe_url(obd.get("play_optin_url", "{{PLAY_OPTIN_URL}}"))
-    web_url = safe_url(obd.get("web_app_url", "{{WEB_APP_URL}}"))
+    group_raw = str(obd.get("google_group_url", "{{GOOGLE_GROUP_URL}}")).strip()
+    play_raw = str(obd.get("play_optin_url", "{{PLAY_OPTIN_URL}}")).strip()
+    web_raw = str(obd.get("web_app_url", "{{WEB_APP_URL}}")).strip()
     sup_email = esc(cfg["support_email"])
     rep_email = esc(obd.get("reports_email", cfg["support_email"]))
+
+    beta_mailto = f"mailto:{sup_email}?subject=OBD%20Clinic%20Closed%20Beta%20Access"
+    web_mailto = f"mailto:{sup_email}?subject=OBD%20Clinic%20Web%20App%20Access"
+    early_access_note = (
+        f'<p class="card-note">Public self-signup link is being finalized &mdash; '
+        f'email <a href="{beta_mailto}">{sup_email}</a> to join today.</p>'
+    )
+
+    if is_placeholder(web_raw) or not web_raw:
+        hero_web_btn = f'<a class="btn btn-secondary" href="{web_mailto}">Web App (Chrome/Edge) &mdash; Request Access</a>'
+        callout_web_link = f'<a href="{web_mailto}">request access to the Chrome / Edge Web App</a>'
+    else:
+        web_url = safe_url(web_raw)
+        hero_web_btn = f'<a class="btn btn-secondary" href="{web_url}" rel="noopener noreferrer">Try Free Web App (Chrome / Edge)</a>'
+        callout_web_link = f'test it in 60 seconds with zero install in <a href="{web_url}" rel="noopener noreferrer">Chrome / Edge Web Bluetooth</a>'
+
+    if is_placeholder(group_raw) or not group_raw:
+        group_btn_block = (
+            f'          <div class="btn-row">\n'
+            f'            <a class="btn btn-primary" href="{beta_mailto}">Request Closed Beta Invite &rarr;</a>\n'
+            f'          </div>\n'
+            f'          {early_access_note}'
+        )
+    else:
+        group_url = safe_url(group_raw)
+        group_btn_block = (
+            f'          <div class="btn-row">\n'
+            f'            <a class="btn btn-primary" href="{group_url}" rel="noopener noreferrer">Join Google Group &rarr;</a>\n'
+            f'          </div>'
+        )
+
+    if is_placeholder(play_raw) or not play_raw:
+        play_btn_block = (
+            f'          <div class="btn-row">\n'
+            f'            <a class="btn btn-primary" href="{beta_mailto}">Request Closed Beta Invite &rarr;</a>\n'
+            f'          </div>\n'
+            f'          {early_access_note}'
+        )
+    else:
+        play_url = safe_url(play_raw)
+        play_btn_block = (
+            f'          <div class="btn-row">\n'
+            f'            <a class="btn btn-primary" href="{play_url}" rel="noopener noreferrer">Opt In on Google Play &rarr;</a>\n'
+            f'          </div>'
+        )
+
     gh_safe = safe_url(cfg.get("github_org_url", ""))
     gh_note = (
         f' or open a thread via <a href="{gh_safe}" rel="noopener noreferrer">{gh_safe}</a>'
@@ -324,7 +373,7 @@ def build_obd_clinic(cfg):
       <p class="lead">Plain-English car health checks from a standard ~$25&ndash;$35 Bluetooth plug-in adapter. Understand Check Engine Lights, browse alphabetical possible causes with typical repair price ranges, record drives hands-free, and check beyond the engine (transmission, hybrid battery, climate, and TPMS)&mdash;read-only, ad-free, and no forced subscription.</p>
       <div class="btn-row">
         <a class="btn btn-primary" href="#closed-beta">Join Android Closed Beta</a>
-        <a class="btn btn-secondary" href="{web_url}" rel="noopener noreferrer">Try Free Web App (Chrome / Edge)</a>
+        {hero_web_btn}
       </div>
       <div class="spec-strip">
         <span class="pill pill-green">No Forced Subscription</span>
@@ -337,6 +386,7 @@ def build_obd_clinic(cfg):
 
     <nav class="quick-nav" aria-label="On this page">
       <a href="#how-it-works">How it works</a>
+      <a href="#demo-video">Demo Video</a>
       <a href="#who-its-for">Who it&apos;s for</a>
       <a href="#compare">Compare</a>
       <a href="#tiers">Tiers</a>
@@ -365,6 +415,19 @@ def build_obd_clinic(cfg):
         <p>See what any Check Engine Light code means, review an alphabetical list of possible causes with typical repair price ranges, check official NHTSA safety recalls, and let OBD Clinic quietly record drives so intermittent issues don&apos;t vanish at the shop.</p>
       </article>
     </section>
+
+    <figure id="demo-video" class="video-showcase">
+      <div class="video-frame">
+        <video controls preload="metadata" playsinline poster="/assets/video-poster.png" width="1280" height="720" aria-label="OBD Clinic 31-second product walkthrough video">
+          <source src="/assets/obd-clinic-promo-web.mp4" type="video/mp4">
+          Your browser does not support HTML5 video. <a href="/assets/obd-clinic-promo-web.mp4">Download the 31-second OBD Clinic demo video (MP4)</a>.
+        </video>
+      </div>
+      <figcaption class="video-caption">
+        <span class="badge badge-green">31s Demo Video</span>
+        <span>See OBD Clinic in action &mdash; plain-English health checks, hands-free drive logging, and offline PDF reports. Self-hosted MP4 with zero YouTube cookies or trackers.</span>
+      </figcaption>
+    </figure>
 
     <h2 id="who-its-for" class="section-title">Built for Every Kind of Driver</h2>
     <p class="section-sub">Whether you just want Check Engine Light peace of mind or you already keep an OBDLink in your glovebox, OBD Clinic meets you where you are.</p>
@@ -642,9 +705,7 @@ def build_obd_clinic(cfg):
             <h3>Join the Tester Google Group</h3>
             <p>Open the official OBD Clinic Beta Google Group, confirm your Play Store Gmail, and tap <strong>Join group</strong> (wait ~10 seconds for access to sync).</p>
           </div>
-          <div class="btn-row">
-            <a class="btn btn-primary" href="{group_url}" rel="noopener noreferrer">Join Google Group &rarr;</a>
-          </div>
+{group_btn_block}
         </article>
         <article class="step-card">
           <div>
@@ -652,13 +713,11 @@ def build_obd_clinic(cfg):
             <h3>Opt In &amp; Install on Google Play</h3>
             <p>Open Google Play with that <strong>same</strong> Google account, tap <strong>Become a tester</strong>, then tap <strong>Download it on Google Play</strong>. <em>(If it says &ldquo;Item not found,&rdquo; tap your top-right profile icon to switch Gmail accounts or wait 1&ndash;2 minutes and refresh.)</em></p>
           </div>
-          <div class="btn-row">
-            <a class="btn btn-primary" href="{play_url}" rel="noopener noreferrer">Opt In on Google Play &rarr;</a>
-          </div>
+{play_btn_block}
         </article>
       </div>
       <div class="callout callout-emerald">
-        <strong>Don&apos;t have an adapter yet?</strong> You can still install OBD Clinic today to explore the app. When not paired to an adapter, it runs <strong>0 background Bluetooth scans</strong> and uses virtually zero battery. Or test it in 60 seconds with zero install in <a href="{web_url}" rel="noopener noreferrer">Chrome / Edge Web Bluetooth</a>.
+        <strong>Don&apos;t have an adapter yet?</strong> You can still install OBD Clinic today to explore the app. When not paired to an adapter, it runs <strong>0 background Bluetooth scans</strong> and uses virtually zero battery. Or {callout_web_link}.
       </div>
     </section>
     <p class="beta-footnote"><strong>Android Compatibility:</strong> <strong>Android 7.0+</strong> installs and updates directly through Google Play above. Running an older <strong>Android 6.0</strong> phone? A signed standalone APK is available on request&mdash;email <a href="mailto:{sup_email}">{sup_email}</a>.</p>
@@ -819,7 +878,12 @@ def build_obd_privacy(cfg):
     sup = esc(cfg["support_email"])
     leg = esc(cfg["legal_email"])
     obd = cfg.get("obd_clinic", {})
-    web_url = safe_url(obd.get("web_app_url", "{{WEB_APP_URL}}"))
+    web_raw = str(obd.get("web_app_url", "{{WEB_APP_URL}}")).strip()
+    if is_placeholder(web_raw) or not web_raw:
+        web_priv_link = f'<a href="mailto:{sup}?subject=OBD%20Clinic%20Web%20App%20Access">OBD Clinic Web App (Request Access)</a>'
+    else:
+        web_url = safe_url(web_raw)
+        web_priv_link = f'<a href="{web_url}" rel="noopener noreferrer">OBD Clinic Web App</a>'
     rep_email = esc(obd.get("reports_email", "reports@darksiliconlabs.com"))
     body = f"""    <article class="legal-doc">
       <h1>OBD Clinic &mdash; Privacy Policy</h1>
@@ -864,7 +928,7 @@ def build_obd_privacy(cfg):
       <p>You can permanently delete your OBD Clinic account and synced data in any of three ways:</p>
       <ol>
         <li><strong>In the Android app:</strong> Open <em>Settings &rarr; App &rarr; Your account</em>, tap <em>Delete account</em>, confirm Google Sign-In, type <code>DELETE</code>, and tap <em>Delete everything</em>.</li>
-        <li><strong>On the Web Bluetooth app:</strong> Open the <a href="{web_url}" rel="noopener noreferrer">OBD Clinic Web App</a>, sign in, tap your name &rarr; <em>Delete account</em>, and type <code>DELETE</code> to confirm.</li>
+        <li><strong>On the Web Bluetooth app:</strong> Open the {web_priv_link}, sign in, tap your name &rarr; <em>Delete account</em>, and type <code>DELETE</code> to confirm.</li>
         <li><strong>By email (without the app):</strong> Email <a href="mailto:{leg}?subject=Delete%20my%20OBD%20Clinic%20account">{leg}</a> from your account&apos;s email address and request account deletion.</li>
       </ol>
       <p><strong>Deleted immediately:</strong> Your name and email address, account settings, linked phones/computers list, and from every linked device all vehicles, drive summaries, full drive logs, health reports, and email report preferences.</p>
@@ -976,7 +1040,7 @@ def build_terms(cfg):
         canonical_path="/terms.html",
     )
 
-def check_privacy_and_placeholders(dist_dir, allow_placeholders, strict_placeholders=False):
+def check_privacy_and_placeholders(dist_dir, allow_placeholders, strict_placeholders=False, cfg=None):
     # Ensure no placeholder brackets, external CDNs, inline styles, personal leaks, or patent-risky phrases exist
     placeholder_pat = re.compile(r"\[(?:STUDIO_NAME|CMRA STREET ADDRESS|BUSINESS PHONE)|\+1 \(000\) 000-0000")
     mustache_pat = re.compile(r"\{\{[A-Z0-9_]+\}\}")
@@ -994,6 +1058,8 @@ def check_privacy_and_placeholders(dist_dir, allow_placeholders, strict_placehol
         r"crowdsourced\s+(?:fix|repair)",
         re.IGNORECASE,
     )
+    if strict_placeholders and cfg is not None and mustache_pat.search(json.dumps(cfg)):
+        raise SystemExit("ERROR: Unfilled {{...}} placeholder detected in config (--strict-placeholders).")
     pages = ["index.html", "privacy.html", "terms.html"]
     if os.path.exists(os.path.join(dist_dir, "obd-clinic", "index.html")):
         pages.append(os.path.join("obd-clinic", "index.html"))
@@ -1005,8 +1071,8 @@ def check_privacy_and_placeholders(dist_dir, allow_placeholders, strict_placehol
             txt = f.read()
         if not allow_placeholders and placeholder_pat.search(txt):
             raise SystemExit(f"ERROR: Unfilled placeholder detected in {fname}. Edit config.json before production deploy.")
-        if strict_placeholders and mustache_pat.search(txt):
-            raise SystemExit(f"ERROR: Unfilled {{{{...}}}} placeholder detected in {fname} (--strict-placeholders).")
+        if mustache_pat.search(txt):
+            raise SystemExit(f"ERROR: Raw {{{{...}}}} token leaked into rendered {fname}.")
         if cdn_pat.search(txt):
             raise SystemExit(f"ERROR: External CDN reference detected in {fname}.")
         if personal_leak_pat.search(txt):
@@ -1088,7 +1154,7 @@ def main():
         with open(os.path.join(args.out, "sitemap.xml"), "w", encoding="utf-8") as f:
             f.write(f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{url_entries}\n</urlset>\n')
 
-    check_privacy_and_placeholders(args.out, args.allow_placeholders, strict_placeholders=args.strict_placeholders)
+    check_privacy_and_placeholders(args.out, args.allow_placeholders, strict_placeholders=args.strict_placeholders, cfg=cfg)
     print(f"Built static studio site into {args.out}/ ({', '.join(built_files)})")
 
 if __name__ == "__main__":
