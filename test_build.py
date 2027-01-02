@@ -59,7 +59,7 @@ def main():
         r_js = subprocess.run(["node", "--check", os.path.join(dist, "app.js")], capture_output=True, text=True)
         assert r_js.returncode == 0, f"app.js syntax error: {r_js.stderr}"
 
-        # 5. Dark Silicon Labs config (pre-LLC, v1.3.0): must build for production, with no "LLC" claim,
+        # 5. Dark Silicon Labs config (pre-LLC, v1.4.0): must build for production, with no "LLC" claim,
         #    no address/phone rows, CNAME + robots.txt + sitemap.xml, OBD Clinic page, OG card, and About popup.
         dsl_cfg = os.path.join(ROOT, "config.darksiliconlabs.json")
         dsl_out = os.path.join(tmp, "dsl")
@@ -77,14 +77,27 @@ def main():
         obd_html = open(os.path.join(dsl_out, "obd-clinic", "index.html"), "r", encoding="utf-8").read()
         assert "{{GOOGLE_GROUP_URL}}" in obd_html, "Missing {{GOOGLE_GROUP_URL}} placeholder on OBD Clinic page"
         assert "{{PLAY_OPTIN_URL}}" in obd_html, "Missing {{PLAY_OPTIN_URL}} placeholder on OBD Clinic page"
+        assert "{{WEB_APP_URL}}" in obd_html, "Missing {{WEB_APP_URL}} placeholder on OBD Clinic page"
         assert "Vgate iCar Pro BLE" in obd_html and "OBDLink" in obd_html, "Missing adapter section on OBD Clinic page"
+        assert "How It Works in 3 Simple Steps" in obd_html, "Missing 3-step guide on OBD Clinic page"
+        assert "Built for Every Kind of Driver" in obd_html, "Missing 4-persona section on OBD Clinic page"
+        assert "How OBD Clinic Compares" in obd_html, "Missing comparison table on OBD Clinic page"
+        assert "Offline vs. Optional Account" in obd_html, "Missing offline/account/shop tier table on OBD Clinic page"
+        assert "Trust, Privacy &amp; Permissions at a Glance" in obd_html, "Missing trust & permissions table on OBD Clinic page"
+        assert "class=\"table-wrap\"" in obd_html, "Tables must be wrapped in responsive .table-wrap containers"
+        assert "0x22" in obd_html and "ATCRA" in obd_html, "Missing DIY/hybrid technical proof points"
+        assert "Mode 0A" in obd_html and "PDF Vehicle Health Report" in obd_html, "Missing used-car PPI & offline PDF hooks"
+        assert "Shop Account" in obd_html and "3 different cars" in obd_html, "Missing shop account & daily limit disclosure"
+        assert "closed-source" in obd_html and "Wi-Fi adapters" in obd_html, "Missing closed-source or Wi-Fi exclusion disclosure"
+        assert "0 open GATT handles" in obd_html and "after 30 days" in obd_html, "Missing Bluetooth footprint or drive retention disclosure"
+        assert "Open in Chrome" in obd_html and "Join group" in obd_html, "Missing Closed Beta bounce-trap protections"
         assert os.path.isfile(os.path.join(dsl_out, "assets", "og-card.svg")), "Missing assets/og-card.svg"
         assert os.path.isfile(os.path.join(dsl_out, "assets", "logo.svg")), "Missing assets/logo.svg"
         assert open(os.path.join(dsl_out, "CNAME")).read().strip() == "darksiliconlabs.com"
         assert "Sitemap: https://darksiliconlabs.com/sitemap.xml" in open(os.path.join(dsl_out, "robots.txt")).read()
         assert "https://darksiliconlabs.com/obd-clinic/" in open(os.path.join(dsl_out, "sitemap.xml")).read()
 
-        print("ALL BIZ-09 v1.3.0 TESTS PASSED (placeholder guard, Dark Silicon Labs + OBD Clinic, XSS/safeUrl, CSP, patent guardrail, About popup, node --check)!")
+        print("ALL BIZ-09 v1.4.0 TESTS PASSED (placeholder guard, Dark Silicon Labs + OBD Clinic, persona upgrades, XSS/safeUrl, CSP, patent guardrail, About popup, node --check)!")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

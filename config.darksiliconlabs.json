@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "build_date": "auto",
   "build_time_et": "auto",
   "brand_name": "Dark Silicon Labs",
   "llc_legal_name": "Dark Silicon Labs",
-  "tagline": "Precision diagnostics and privacy-first software built for real-world hardware and everyday reliability.",
+  "tagline": "Plain-English diagnostics and privacy-first software built for real-world hardware and everyday drivers.",
   "domain": "darksiliconlabs.com",
   "support_email": "support@darksiliconlabs.com",
   "legal_email": "legal@darksiliconlabs.com",
@@ -24,7 +24,7 @@
       "name": "OBD Clinic",
       "category": "Automotive Diagnostics",
       "platform": "Android & Web Bluetooth",
-      "summary": "Plain-English car diagnostics, live health checks, hands-free drive recording, and multi-ECU deep scans—privacy-first and local by default.",
+      "summary": "Plain-English car diagnostics, hands-free drive recording, read-only multi-ECU scans, and offline PDF health reports—privacy-first and local by default.",
       "status": "Closed Beta",
       "url": "/obd-clinic/"
     },

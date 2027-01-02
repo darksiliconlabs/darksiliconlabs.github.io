@@ -10,10 +10,12 @@ Internal launch documentation for **Dark Silicon Labs** (`darksiliconlabs.com`) 
 
 | File | Purpose | When to Use |
 | :--- | :--- | :--- |
-| [01-brand-and-handles.md](./01-brand-and-handles.md) | Brand voice, taglines, short/long bios, and platform/handle setup checklist (`@darksiliconlabs`, `@obdclinic`, Cloudflare/Resend, Play Console). | Gate 1 (before public links go live) |
-| [02-play-store-listing.md](./02-play-store-listing.md) | Ready-to-paste Google Play Store listing: title, 80-char short description, full description, Data Safety talking points, release notes template, and 8-screenshot storyboard. | Gate 1 & Gate 4 (Closed Testing -> Production) |
-| [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md) | Community-specific posts for Wave 1 (Play 12-tester / 14-day gate) and Wave 2 (OBD2, car, hybrid, make-specific subreddits & XDA), plus flair notes and comment-reply FAQ. | Gate 2 (Wave 1) & Gate 3 (Wave 2) |
-| [04-launch-sequence.md](./04-launch-sequence.md) | Ordered, gate-driven launch playbook from engineering lockdown (Gate 0) through Play production release and Resend email reports activation (Gate 4). | End-to-end launch checklist |
+| [01-brand-and-handles.md](./01-brand-and-handles.md) | Brand voice (technical + everyday registers), messaging pillars (closed-source, read-only, no per-VIN fees, Shop Accounts), bios, handle setup, and do-not-post community rules. | Gate 1 (before public links go live) |
+| [02-play-store-listing.md](./02-play-store-listing.md) | Ready-to-paste Google Play Store listing: title (≤30 chars), short description (≤80 chars), full description (PPI/PDF, multi-car, shared BT, offline vs. account), Data Safety alignment, release notes, and 8 persona-aligned screenshots. | Gate 1 & Gate 4 (Closed Testing -> Production) |
+| [03-reddit-and-forum-posts.md](./03-reddit-and-forum-posts.md) | Community-specific posts across Wave 1 (Play 12-tester / 14-day gate with bounce-trap fixes), Wave 2 (`r/obd2`, `r/hybrids`, `r/AndroidAuto`, XDA, `r/Android`, `r/privacy`-adjacent, make subs), and Wave 3 (`r/Cartalk`, `r/whatcarshouldibuy`, `r/usedcars`, `r/MechanicAdvice`, shop forums, Facebook/Nextdoor), plus expanded Comment-Reply FAQ. | Gate 2 (Wave 1), Gate 3 (Wave 2) & Gate 3B (Wave 3) |
+| [04-launch-sequence.md](./04-launch-sequence.md) | Ordered, gate-driven launch playbook from engineering lockdown (Gate 0) through persona-sequenced Wave 1 / Wave 2 / Wave 3 rollouts, tester retention checklist, Play production release, and Resend email activation (Gate 4). | End-to-end launch checklist |
+| [05-persona-messaging-matrix.md](./05-persona-messaging-matrix.md) | Master reference mapping all 4 personas (Everyday/Family Driver, DIY/Hybrid Enthusiast, Used-Car Buyer & Small Shop, Privacy/Power User & Beta Tester) → Core Pain, Primary Hook, Proof Points, Objections & Rebuttals, Channels, Jargon Translation, and Hard Guardrails. | Before drafting or adapting any copy |
+| [`personas/`](./personas/) | Deep persona audit source documents: [`01-everyday-driver.md`](./personas/01-everyday-driver.md), [`02-diy-enthusiast-hybrid.md`](./personas/02-diy-enthusiast-hybrid.md), [`03-used-car-buyer-and-shop.md`](./personas/03-used-car-buyer-and-shop.md), [`04-privacy-poweruser-tester.md`](./personas/04-privacy-poweruser-tester.md). | Deep background & full audit rationale |
 
 ---
 
@@ -35,12 +37,16 @@ Every public post, store listing, screenshot caption, and comment reply must fol
 
 1. **Patent Guardrail (Strict):**
    - **NEVER** claim OBD Clinic ranks "most likely fixes," scores or counts repairs, predicts failures by mileage, or learns fixes from what owners/users repaired.
-   - **DO** say: *plain-English explanations*, *possible causes (alphabetical) with typical cost ranges*, *multi-ECU diagnostics*, *automatic drive recording*, *live vehicle health checks*, and *NHTSA recalls and owner complaints*.
-2. **Privacy & Identity Hygiene:**
-   - Never include real personal names, family members, private emails, street addresses, phone numbers, or personal `github.io` URLs in public-facing marketing copy.
-   - Never write "LLC" in public copy until the formal business filing is complete.
+   - **DO** say: *plain-English explanations*, *alphabetical possible causes with typical repair price ranges*, *read-only multi-ECU diagnostics*, *automatic drive recording*, *offline PDF Vehicle Health Reports*, and *official NHTSA recalls and owner complaints*.
+2. **Closed-Source & Community Honesty:**
+   - Explicitly describe OBD Clinic as **privacy-first, closed-source** software (never claim open-source / FOSS).
+   - **NEVER** post to `r/fossdroid` or F-Droid forums. Always request moderator approval before posting in `r/Cartalk`, `r/MechanicAdvice`, `r/whatcarshouldibuy`, and `r/usedcars`.
+3. **Read-Only & Hardware Boundaries:**
+   - Always state **read-only diagnostics + standard DTC clearing** (never claim ECU coding, flashing, or bi-directional actuator resets).
+   - Always state **Bluetooth Classic / BLE adapters only** (sold separately; **no Wi-Fi adapters** and **no locked proprietary dongles**).
+   - Clearly state Android 7.0+ via Google Play (signed Android 6.0 APK available on request) and desktop Web Bluetooth in Chrome/Edge (BLE adapters only; no Firefox or iOS Safari).
+4. **Privacy, Account & Identity Hygiene:**
+   - Never include real personal names, family members, real VINs, private emails, street addresses, phone numbers, or personal `github.io` URLs in public-facing marketing copy.
+   - Never write `"LLC"` in public copy until the formal business filing is complete.
    - Never expose proprietary fault rules, numeric thresholds, or internal backend schemas.
-3. **Honest Claims Only:**
-   - Clearly state that Android 7.0+ is served via Google Play (Android 6.0 devices require a separate signed APK sideload).
-   - Clearly state that the desktop Web Bluetooth version runs in Chrome/Edge on a computer (not iOS Safari).
-   - Be transparent about privacy: no ads, no cross-app tracking, no GPS location collection, and all cloud sharing / accounts / email reports are strictly opt-in.
+   - Be transparent about privacy and accounts: zero ads, zero GPS location collection, local-first offline default (no account required), and clear disclosure that linking a phone to an optional Google account ties its *shared* drives to that account.
