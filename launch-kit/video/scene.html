@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OBD Clinic Video Renderer</title>
+<style>
+  :root {
+    --bg: #07101f;
+    --panel: rgba(16, 29, 53, 0.92);
+    --panel-hi: rgba(20, 38, 69, 0.96);
+    --border: rgba(56, 189, 248, 0.22);
+    --border-soft: rgba(148, 163, 184, 0.18);
+    --text: #f8fafc;
+    --muted: #9fb0c7;
+    --cyan: #38bdf8;
+    --cyan-bright: #7dd3fc;
+    --amber: #f59e0b;
+    --amber-glow: rgba(245, 158, 11, 0.35);
+    --green: #22c55e;
+    --coral: #fb7185;
+    --indigo: #6366f1;
+    --font: "Noto Sans", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
+    --mono: "Noto Mono", "Liberation Mono", "DejaVu Sans Mono", monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--text); font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
+  #stage {
+    position: relative; width: 100%; height: 100%; overflow: hidden;
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+  .orb {
+    position: absolute; border-radius: 50%; pointer-events: none;
+  }
+  .orb-a { width: 920px; height: 920px; left: -240px; top: 14%; background: radial-gradient(circle, rgba(14, 165, 233, 0.24) 0%, rgba(14, 165, 233, 0) 70%); }
+  .orb-b { width: 880px; height: 880px; right: -240px; bottom: 8%; background: radial-gradient(circle, rgba(99, 102, 241, 0.22) 0%, rgba(99, 102, 241, 0) 70%); }
+  .orb-c { width: 680px; height: 680px; left: 20%; top: 24%; background: radial-gradient(circle, rgba(245, 158, 11, 0.16) 0%, rgba(245, 158, 11, 0) 70%); opacity: 0; }
+
+  .scene {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; opacity: 0; pointer-events: none;
+    padding: 200px 64px 230px; /* 9:16 safe-zone margins for TikTok/Reels/Shorts UI */
+  }
+  body.aspect-16x9 .scene {
+    padding: 72px 110px;
+  }
+  body.aspect-16x9 .split {
+    display: flex; flex-direction: row; align-items: center; justify-content: space-between;
+    gap: 72px; width: 100%; max-width: 1620px;
+  }
+  body.aspect-9x16 .split {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 54px; width: 100%; max-width: 920px;
+  }
+  .visual-col {
+    width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  body.aspect-16x9 .visual-col { flex: 1.1; }
+  .copy-col {
+    width: 100%; text-align: center;
+  }
+  body.aspect-16x9 .copy-col { flex: 0.9; text-align: left; }
+
+  .headline {
+    font-size: 68px; font-weight: 800; line-height: 1.08; letter-spacing: -0.028em;
+    color: var(--text);
+  }
+  body.aspect-16x9 .headline { font-size: 64px; }
+  .headline .accent { color: var(--cyan); }
+  .headline .amber { color: var(--amber); }
+  .headline .coral { color: var(--coral); }
+  .headline .green { color: var(--green); }
+  .subcopy {
+    margin-top: 22px; font-size: 31px; line-height: 1.38; color: var(--muted); font-weight: 500;
+  }
+  body.aspect-16x9 .subcopy { font-size: 28px; }
+
+  /* Top subtle brand pill */
+  .brand-bar {
+    position: absolute; top: 68px; left: 0; right: 0;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+    font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: rgba(159, 176, 199, 0.78);
+  }
+  body.aspect-16x9 .brand-bar { top: 40px; justify-content: flex-start; left: 110px; font-size: 20px; }
+  .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+
+  /* Phone mockup */
+  .phone {
+    width: 650px; padding: 54px 36px 46px; border-radius: 54px;
+    background: linear-gradient(180deg, #0d182d 0%, #091224 100%);
+    border: 3px solid rgba(148, 163, 184, 0.24);
+    box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55);
+  }
+  body.aspect-16x9 .phone { width: 580px; padding: 44px 32px 38px; }
+  .phone-date { font-size: 24px; color: var(--muted); font-weight: 600; text-align: center; }
+  .phone-time { font-size: 112px; font-weight: 800; letter-spacing: -0.04em; text-align: center; line-height: 1; margin: 8px 0 36px; }
+  .notif {
+    background: rgba(20, 35, 62, 0.92); border: 1.5px solid rgba(148, 163, 184, 0.2);
+    border-radius: 26px; padding: 24px 28px; margin-top: 18px;
+  }
+  .notif.active {
+    background: linear-gradient(135deg, rgba(14, 116, 144, 0.38), rgba(15, 36, 66, 0.95));
+    border-color: rgba(56, 189, 248, 0.5);
+    box-shadow: 0 14px 34px rgba(14, 165, 233, 0.18);
+  }
+  .notif-title { display: flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; }
+  .notif-sub { font-size: 23px; color: var(--muted); margin-top: 8px; }
+  .dot-blue { width: 16px; height: 16px; border-radius: 50%; background: #3b82f6; box-shadow: 0 0 14px #3b82f6; }
+  .dot-cyan { width: 16px; height: 16px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+
+  /* Big stat stack */
+  .stats-stack { display: flex; flex-direction: column; align-items: center; gap: 36px; width: 100%; }
+  body.aspect-16x9 .stats-stack { align-items: flex-start; gap: 28px; }
+  .stat-row { text-align: center; }
+  body.aspect-16x9 .stat-row { text-align: left; }
+  .stat-num { font-size: 118px; font-weight: 900; letter-spacing: -0.04em; line-height: 0.98; font-variant-numeric: tabular-nums; }
+  body.aspect-16x9 .stat-num { font-size: 104px; }
+  .stat-lbl { font-size: 32px; color: var(--muted); font-weight: 600; margin-top: 6px; }
+
+  /* Generic glass card */
+  .card {
+    width: 100%; max-width: 860px; background: var(--panel);
+    border: 2px solid var(--border-soft); border-radius: 32px; padding: 38px 40px;
+    box-shadow: 0 28px 70px rgba(0, 0, 0, 0.45);
+  }
+  .card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; }
+  .card-title { font-size: 42px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .card-meta { font-size: 25px; color: var(--muted); margin-top: 10px; font-weight: 500; }
+  .pill {
+    display: inline-flex; align-items: center; padding: 10px 22px; border-radius: 999px;
+    font-size: 22px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap;
+  }
+  .pill-amber { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1.5px solid rgba(245, 158, 11, 0.45); }
+  .pill-coral { background: rgba(251, 113, 133, 0.16); color: #fda4af; border: 1.5px solid rgba(251, 113, 133, 0.45); }
+  .pill-green { background: rgba(34, 197, 94, 0.16); color: #4ade80; border: 1.5px solid rgba(34, 197, 94, 0.45); }
+  .pill-cyan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1.5px solid rgba(56, 189, 248, 0.45); }
+
+  .inner-box {
+    margin-top: 28px; padding: 26px 28px; border-radius: 22px;
+    background: rgba(14, 116, 144, 0.18); border: 1.5px solid rgba(56, 189, 248, 0.35);
+  }
+  .inner-kicker { font-size: 21px; font-weight: 800; color: var(--cyan); text-transform: uppercase; letter-spacing: 0.08em; }
+  .inner-list { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; font-size: 27px; font-weight: 600; color: var(--text); }
+  .inner-cost { margin-top: 16px; font-size: 23px; color: var(--muted); font-family: var(--mono); }
+
+  /* 2x2 telemetry tiles */
+  .tile-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 26px; width: 100%; max-width: 860px;
+  }
+  .tile {
+    background: var(--panel); border: 2px solid var(--border-soft); border-radius: 30px;
+    padding: 34px 32px; box-shadow: 0 22px 54px rgba(0, 0, 0, 0.4);
+  }
+  .tile-icon { width: 52px; height: 52px; margin-bottom: 18px; }
+  .tile-lbl { font-size: 25px; color: var(--muted); font-weight: 600; }
+  .tile-val { font-size: 68px; font-weight: 900; letter-spacing: -0.03em; margin-top: 8px; line-height: 1; }
+
+  /* Multi-car list */
+  .car-list { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 860px; }
+  .car-row {
+    display: flex; align-items: center; justify-content: space-between;
+    background: var(--panel); border: 2px solid var(--border-soft); border-radius: 26px;
+    padding: 24px 32px;
+  }
+  .car-name { font-size: 31px; font-weight: 800; }
+  .car-status { font-size: 23px; font-weight: 600; margin-top: 4px; display: flex; align-items: center; gap: 10px; }
+  .status-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+
+  /* Trust badges stack */
+  .trust-stack { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 860px; }
+  .trust-row {
+    display: flex; align-items: center; gap: 26px;
+    background: var(--panel); border: 2px solid rgba(56, 189, 248, 0.25); border-radius: 28px;
+    padding: 28px 34px;
+  }
+  .trust-icon {
+    width: 64px; height: 64px; border-radius: 18px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(56, 189, 248, 0.14); border: 1.5px solid rgba(56, 189, 248, 0.35);
+    color: var(--cyan); font-size: 30px; font-weight: 900;
+  }
+  .trust-title { font-size: 33px; font-weight: 800; }
+  .trust-sub { font-size: 23px; color: var(--muted); margin-top: 4px; }
+
+  /* End card */
+  .end-wrap { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 28px; max-width: 920px; }
+  body.aspect-16x9 .end-wrap { max-width: 1320px; gap: 24px; }
+  .app-icon {
+    width: 168px; height: 168px; border-radius: 42px;
+    background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 100%);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 24px 64px rgba(14, 165, 233, 0.42);
+  }
+  .url-pill {
+    margin-top: 12px; padding: 26px 52px; border-radius: 999px;
+    background: #ffffff; color: #07101f;
+    font-size: 38px; font-weight: 900; letter-spacing: -0.02em; font-family: var(--mono);
+    box-shadow: 0 20px 54px rgba(56, 189, 248, 0.35);
+  }
+  body.aspect-16x9 .url-pill { font-size: 40px; padding: 24px 56px; }
+  .end-badges {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-top: 8px;
+  }
+  .end-badge {
+    padding: 12px 24px; border-radius: 999px; font-size: 24px; font-weight: 700;
+    background: rgba(16, 29, 53, 0.92); border: 1.5px solid rgba(56, 189, 248, 0.35); color: var(--cyan-bright);
+  }
+  .studio-tag {
+    font-size: 24px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--muted); margin-top: 10px;
+  }
+
+  /* PPI scan rows */
+  .scan-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 22px 26px; border-radius: 20px; background: rgba(11, 22, 42, 0.85);
+    border: 1.5px solid var(--border-soft); margin-top: 16px;
+  }
+  .scan-key { font-size: 27px; font-weight: 700; }
+  .scan-val { font-size: 25px; font-weight: 800; font-family: var(--mono); }
+
+  /* Progress bar at very bottom */
+  #progress {
+    position: absolute; left: 0; bottom: 0; height: 6px; width: 0%;
+    background: linear-gradient(90deg, var(--cyan), var(--indigo));
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="orb orb-a" id="orbA"></div>
+  <div class="orb orb-b" id="orbB"></div>
+  <div class="orb orb-c" id="orbC"></div>
+
+  <div class="brand-bar" id="brandBar">
+    <span class="brand-dot"></span>
+    <span>Dark Silicon Labs · OBD Clinic</span>
+  </div>
+
+  <!-- ================= FLAGSHIP MODE SCENES (31.5s) ================= -->
+  <section class="scene" id="f-s1">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:44px;max-width:920px;">
+      <svg id="celIcon" width="240" height="180" viewBox="0 0 120 90" fill="none" style="filter:drop-shadow(0 0 30px rgba(245,158,11,0.55));">
+        <path d="M36 16H74V26H86L96 36V68H84L76 76H34L26 68H18V40H26V28H36V16Z" stroke="#f59e0b" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M46 16V8M64 16V8M38 8H72" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M96 42H108V62H96" stroke="#f59e0b" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M10 42V64M10 53H18" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="headline" id="f-h1a">Your car is talking.</div>
+        <div class="headline" id="f-h1b" style="margin-top:16px;"><span class="accent">Are you listening?</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s2">
+    <div class="split">
+      <div class="visual-col">
+        <div class="phone">
+          <div class="phone-date">Sunday 8:14 AM</div>
+          <div class="phone-time">8:14</div>
+          <div class="notif" id="f-n1">
+            <div class="notif-title"><span class="dot-blue"></span> Connected to Car Audio</div>
+            <div class="notif-sub">Bluetooth stereo paired · waking OBD scanner</div>
+          </div>
+          <div class="notif active" id="f-n2">
+            <div class="notif-title"><span class="dot-cyan"></span> Recording started</div>
+            <div class="notif-sub">Scanner found — reading 163 live signals</div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Plug in a <span class="accent">Bluetooth adapter</span> once.</div>
+        <div class="subcopy">OBD Clinic wakes with your car and records every drive hands-free.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s3">
+    <div class="split">
+      <div class="visual-col">
+        <div class="stats-stack">
+          <div class="stat-row">
+            <div class="stat-num" id="f-cnt1" style="color:var(--cyan);">600+</div>
+            <div class="stat-lbl">vehicle profiles</div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-num" id="f-cnt2" style="color:#ffffff;">50+</div>
+            <div class="stat-lbl">makes supported</div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-num" id="f-cnt3" style="color:var(--amber);">87,000+</div>
+            <div class="stat-lbl">diagnostic signals</div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Way beyond <span class="accent">basic engine codes.</span></div>
+        <div class="subcopy">Read-only multi-ECU scanning for engine, transmission, hybrid battery, and tires.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s4">
+    <div class="split">
+      <div class="visual-col">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Misfire on cylinder 3</div>
+              <div class="card-meta">Rising on cold starts · 3 drives in a row</div>
+            </div>
+            <span class="pill pill-amber">Watch</span>
+          </div>
+          <div class="inner-box" id="f-causes">
+            <div class="inner-kicker">Possible causes (alphabetical)</div>
+            <div class="inner-list">
+              <div>• Fuel injector</div>
+              <div>• Ignition coil</div>
+              <div>• Spark plug</div>
+            </div>
+            <div class="inner-cost">Typical repair range: $150–$480 · Know what to ask your mechanic</div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Catches patterns <span class="coral">before the light.</span></div>
+        <div class="subcopy">Plain-English explanations and typical cost ranges — never cryptic P-codes.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s5">
+    <div class="split">
+      <div class="visual-col">
+        <div class="tile-grid">
+          <div class="tile" id="f-t1">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v6M12 15v6M3 12h6M15 12h6"/></svg>
+            <div class="tile-lbl">Front left tire</div>
+            <div class="tile-val" style="color:var(--amber);">24 psi</div>
+          </div>
+          <div class="tile" id="f-t2">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="#22c55e" stroke-width="2"><rect x="6" y="4" width="12" height="17" rx="2"/><path d="M9 2h6M9 12h6M9 16h6"/></svg>
+            <div class="tile-lbl">Hybrid battery</div>
+            <div class="tile-val" style="color:var(--green);">76%</div>
+          </div>
+          <div class="tile" id="f-t3">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+            <div class="tile-lbl">Transmission</div>
+            <div class="tile-val" style="color:#f8fafc;">106°F</div>
+          </div>
+          <div class="tile" id="f-t4">
+            <svg class="tile-icon" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 3s6 6.5 6 11a6 6 0 1 1-12 0c0-4.5 6-11 6-11z"/></svg>
+            <div class="tile-lbl">Oil life</div>
+            <div class="tile-val" style="color:var(--cyan);">62%</div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Tires. Battery.<br><span class="accent">Transmission. Oil.</span></div>
+        <div class="subcopy">Plus 1-tap offline PDF health reports for your mechanic or resale folder.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s6">
+    <div class="split">
+      <div class="visual-col">
+        <div class="car-list">
+          <div class="car-row" id="f-c1">
+            <div><div class="car-name">2021 Toyota Camry Hybrid</div><div class="car-status" style="color:var(--green);">Healthy · 14 drives</div></div>
+            <span class="status-dot" style="background:var(--green);box-shadow:0 0 14px var(--green);"></span>
+          </div>
+          <div class="car-row" id="f-c2">
+            <div><div class="car-name">2019 Honda Accord</div><div class="car-status" style="color:var(--coral);">Watch · Cyl 3 misfire</div></div>
+            <span class="status-dot" style="background:var(--coral);box-shadow:0 0 14px var(--coral);"></span>
+          </div>
+          <div class="car-row" id="f-c3">
+            <div><div class="car-name">2020 Ford Explorer</div><div class="car-status" style="color:var(--amber);">Tire low · 24 psi</div></div>
+            <span class="status-dot" style="background:var(--amber);box-shadow:0 0 14px var(--amber);"></span>
+          </div>
+          <div class="car-row" id="f-c4">
+            <div><div class="car-name">2018 Subaru Outback</div><div class="car-status" style="color:var(--green);">Healthy · 9 drives</div></div>
+            <span class="status-dot" style="background:var(--green);box-shadow:0 0 14px var(--green);"></span>
+          </div>
+          <div class="car-row" id="f-c5">
+            <div><div class="car-name">2022 Mazda CX-5</div><div class="car-status" style="color:var(--amber);">Oil service soon</div></div>
+            <span class="status-dot" style="background:var(--amber);box-shadow:0 0 14px var(--amber);"></span>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Every car in <span class="accent">your driveway.</span></div>
+        <div class="subcopy">One permanent health log per vehicle. Zero per-VIN paywalls.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s7">
+    <div class="split">
+      <div class="visual-col">
+        <div class="trust-stack">
+          <div class="trust-row" id="f-tr1">
+            <div class="trust-icon">0</div>
+            <div><div class="trust-title">Zero Ads · Zero GPS Tracking</div><div class="trust-sub">Core scanning &amp; drive logs work 100% offline.</div></div>
+          </div>
+          <div class="trust-row" id="f-tr2">
+            <div class="trust-icon">✓</div>
+            <div><div class="trust-title">Never Sold to Insurers</div><div class="trust-sub">No LexisNexis, Verisk, or telematics data brokers.</div></div>
+          </div>
+          <div class="trust-row" id="f-tr3">
+            <div class="trust-icon">⚡</div>
+            <div><div class="trust-title">Android + Free Web App</div><div class="trust-sub">Try instantly in Chrome or Edge via Web Bluetooth.</div></div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Your car's data <span class="green">stays yours.</span></div>
+        <div class="subcopy">Built by Dark Silicon Labs — no forced subscription, ever.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="f-s8">
+    <div class="end-wrap">
+      <div class="app-icon">
+        <svg width="96" height="96" viewBox="0 0 64 64" fill="none">
+          <path d="M12 42a20 20 0 1 1 40 0" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32 42L44 26" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="32" cy="42" r="4.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="headline" style="font-size:80px;">OBD Clinic</div>
+      <div style="font-size:36px;font-weight:700;color:var(--cyan);">Know before it breaks.</div>
+      <div class="url-pill">darksiliconlabs.com/obd-clinic</div>
+      <div class="end-badges">
+        <span class="end-badge">Android Closed Beta</span>
+        <span class="end-badge">Free Chrome / Edge Web App</span>
+        <span class="end-badge">No Forced Subscription</span>
+      </div>
+      <div class="studio-tag">Dark Silicon Labs</div>
+    </div>
+  </section>
+
+  <!-- ================= USED-CAR PPI MODE SCENES (20.5s) ================= -->
+  <section class="scene" id="p-s1">
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:40px;max-width:920px;">
+      <span class="pill pill-amber" style="font-size:26px;padding:14px 30px;">Used-Car Pre-Purchase Check</span>
+      <div class="headline" id="p-h1a">Buying a used car?</div>
+      <div class="headline" id="p-h1b"><span class="coral">Check if they just cleared the codes.</span></div>
+    </div>
+  </section>
+
+  <section class="scene" id="p-s2">
+    <div class="split">
+      <div class="visual-col">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Emissions &amp; Code Audit</div><div class="card-meta">2019 Honda Accord · Lot inspection</div></div>
+            <span class="pill pill-coral">Flagged</span>
+          </div>
+          <div class="scan-row" id="p-r1"><span class="scan-key">Mode 03 Stored Codes</span><span class="scan-val" style="color:var(--green);">0 (Cleared)</span></div>
+          <div class="scan-row" id="p-r2"><span class="scan-key">Mode 0A Permanent Codes</span><span class="scan-val" style="color:var(--coral);">P0420</span></div>
+          <div class="scan-row" id="p-r3"><span class="scan-key">I/M Catalyst Monitor</span><span class="scan-val" style="color:var(--amber);">NOT READY</span></div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Spot recently cleared faults <span class="amber">in 60 seconds.</span></div>
+        <div class="subcopy">Reads Stored, Pending, and Permanent codes plus emissions readiness monitors.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="p-s3">
+    <div class="split">
+      <div class="visual-col">
+        <div class="car-list">
+          <div class="car-row" id="p-m1">
+            <div><div class="car-name">Engine ECU</div><div class="car-status" style="color:var(--amber);">Permanent code P0420 found</div></div>
+            <span class="pill pill-amber">Check</span>
+          </div>
+          <div class="car-row" id="p-m2">
+            <div><div class="car-name">Transmission Module</div><div class="car-status" style="color:var(--green);">No fault codes · fluid temp normal</div></div>
+            <span class="pill pill-green">OK</span>
+          </div>
+          <div class="car-row" id="p-m3">
+            <div><div class="car-name">Hybrid / 12V Battery</div><div class="car-status" style="color:var(--green);">Cell spread balanced · 14.1V</div></div>
+            <span class="pill pill-green">OK</span>
+          </div>
+          <div class="car-row" id="p-m4">
+            <div><div class="car-name">TPMS Tire Sensors</div><div class="car-status" style="color:var(--green);">All 4 sensors reporting</div></div>
+            <span class="pill pill-green">OK</span>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Look past <span class="accent">the dashboard.</span></div>
+        <div class="subcopy">Read-only multi-ECU checks on any phone or laptop — no account needed.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="p-s4">
+    <div class="split">
+      <div class="visual-col">
+        <div class="card">
+          <div class="card-head">
+            <div><div class="card-title">Vehicle Health Report</div><div class="card-meta">100% Offline PDF · Ready to share</div></div>
+            <span class="pill pill-cyan">PDF</span>
+          </div>
+          <div class="inner-box">
+            <div class="inner-kicker">Included in 1-Tap Export</div>
+            <div class="inner-list">
+              <div>• Stored, Pending &amp; Permanent DTCs</div>
+              <div>• I/M Emissions Readiness Summary</div>
+              <div>• Plain-English causes &amp; typical cost ranges</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="copy-col">
+        <div class="headline">Export a clean <span class="green">PDF report</span> on the lot.</div>
+        <div class="subcopy">Walk into negotiations with real numbers — zero per-VIN fees.</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scene" id="p-s5">
+    <div class="end-wrap">
+      <div class="app-icon">
+        <svg width="96" height="96" viewBox="0 0 64 64" fill="none">
+          <path d="M12 42a20 20 0 1 1 40 0" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M32 42L44 26" stroke="#fff" stroke-width="5.5" stroke-linecap="round"/>
+          <circle cx="32" cy="42" r="4.5" fill="#fff"/>
+        </svg>
+      </div>
+      <div class="headline" style="font-size:80px;">OBD Clinic</div>
+      <div style="font-size:34px;font-weight:700;color:var(--cyan);">Inspect before you buy.</div>
+      <div class="url-pill">darksiliconlabs.com/obd-clinic</div>
+      <div class="end-badges">
+        <span class="end-badge">Android Beta</span>
+        <span class="end-badge">Free Chrome / Edge Web App</span>
+        <span class="end-badge">No Forced Subscription</span>
+      </div>
+      <div class="studio-tag">Dark Silicon Labs</div>
+    </div>
+  </section>
+
+  <div id="progress"></div>
+</div>
+
+<script>
+const qs = new URLSearchParams(location.search);
+const MODE = qs.get('mode') || 'flagship';
+const ASPECT = qs.get('aspect') || '9x16';
+document.body.classList.add('aspect-' + ASPECT);
+
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const easeOut = (x) => 1 - Math.pow(1 - clamp(x), 3);
+const easeInOut = (x) => { x = clamp(x); return x < 0.5 ? 4*x*x*x : 1 - Math.pow(-2*x + 2, 3) / 2; };
+
+function sceneEnvelope(t, start, end, fadeIn = 0.28, fadeOut = 0.25) {
+  if (t < start || t > end) return 0;
+  const a = clamp((t - start) / fadeIn);
+  const b = clamp((end - t) / fadeOut);
+  return Math.min(easeOut(a), easeOut(b));
+}
+
+function setEl(id, opacity, ty = 0, scale = 1) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.style.opacity = opacity.toFixed(4);
+  el.style.transform = `translate3d(0, ${ty.toFixed(1)}px, 0) scale(${scale.toFixed(4)})`;
+}
+
+const FLAGSHIP = [
+  ['f-s1', 0.0, 3.2],
+  ['f-s2', 3.2, 7.2],
+  ['f-s3', 7.2, 11.2],
+  ['f-s4', 11.2, 15.6],
+  ['f-s5', 15.6, 19.6],
+  ['f-s6', 19.6, 23.6],
+  ['f-s7', 23.6, 27.5],
+  ['f-s8', 27.5, 31.6],
+];
+
+const PPI = [
+  ['p-s1', 0.0, 3.2],
+  ['p-s2', 3.2, 7.0],
+  ['p-s3', 7.0, 11.2],
+  ['p-s4', 11.2, 15.5],
+  ['p-s5', 15.5, 20.6],
+];
+
+const TOTAL = MODE === 'ppi' ? 20.5 : 31.5;
+
+window.renderAt = function(t) {
+  document.getElementById('progress').style.width = `${clamp(t / TOTAL) * 100}%`;
+  const list = MODE === 'ppi' ? PPI : FLAGSHIP;
+  // Subtle ambient orb drift
+  const orbA = document.getElementById('orbA');
+  const orbB = document.getElementById('orbB');
+  const orbC = document.getElementById('orbC');
+  orbA.style.transform = `translate3d(${Math.sin(t * 0.45) * 36}px, ${Math.cos(t * 0.35) * 28}px, 0)`;
+  orbB.style.transform = `translate3d(${Math.cos(t * 0.4) * 36}px, ${Math.sin(t * 0.3) * 28}px, 0)`;
+  orbC.style.opacity = (t < 3.4 ? 0.85 : 0.0).toFixed(3);
+
+  // Hide all scenes first
+  document.querySelectorAll('.scene').forEach((s) => { s.style.opacity = '0'; });
+
+  for (const [id, s, e] of list) {
+    const isLast = id.endsWith('s8') || (MODE === 'ppi' && id === 'p-s5');
+    const op = sceneEnvelope(t, s, e, 0.28, isLast ? 0.01 : 0.24);
+    const el = document.getElementById(id);
+    if (!el || op <= 0) continue;
+    el.style.opacity = op.toFixed(4);
+    const lt = t - s;
+
+    if (id === 'f-s1') {
+      const pulse = 1 + 0.04 * Math.sin(lt * 5.2);
+      setEl('celIcon', easeOut(lt / 0.45), (1 - easeOut(lt / 0.45)) * 22, pulse);
+      setEl('f-h1a', easeOut((lt - 0.25) / 0.4), (1 - easeOut((lt - 0.25) / 0.4)) * 26);
+      setEl('f-h1b', easeOut((lt - 1.25) / 0.45), (1 - easeOut((lt - 1.25) / 0.45)) * 28);
+    } else if (id === 'f-s2') {
+      setEl('f-n1', easeOut((lt - 0.2) / 0.45), (1 - easeOut((lt - 0.2) / 0.45)) * 30);
+      setEl('f-n2', easeOut((lt - 1.35) / 0.5), (1 - easeOut((lt - 1.35) / 0.5)) * 36);
+    } else if (id === 'f-s3') {
+      const p = easeInOut(clamp(lt / 1.8));
+      document.getElementById('f-cnt1').textContent = Math.round(p * 600) + '+';
+      document.getElementById('f-cnt2').textContent = Math.round(p * 50) + '+';
+      document.getElementById('f-cnt3').textContent = Math.round(p * 87000).toLocaleString('en-US') + '+';
+    } else if (id === 'f-s4') {
+      setEl('f-causes', easeOut((lt - 1.05) / 0.5), (1 - easeOut((lt - 1.05) / 0.5)) * 28);
+    } else if (id === 'f-s5') {
+      ['f-t1', 'f-t2', 'f-t3', 'f-t4'].forEach((tid, idx) => {
+        const p = easeOut((lt - idx * 0.22) / 0.45);
+        setEl(tid, p, (1 - p) * 28, 0.96 + 0.04 * p);
+      });
+    } else if (id === 'f-s6') {
+      ['f-c1', 'f-c2', 'f-c3', 'f-c4', 'f-c5'].forEach((cid, idx) => {
+        const p = easeOut((lt - idx * 0.18) / 0.42);
+        setEl(cid, p, (1 - p) * 26);
+      });
+    } else if (id === 'f-s7') {
+      ['f-tr1', 'f-tr2', 'f-tr3'].forEach((tid, idx) => {
+        const p = easeOut((lt - idx * 0.24) / 0.45);
+        setEl(tid, p, (1 - p) * 24);
+      });
+    } else if (id === 'p-s1') {
+      setEl('p-h1a', easeOut((lt - 0.15) / 0.4), (1 - easeOut((lt - 0.15) / 0.4)) * 24);
+      setEl('p-h1b', easeOut((lt - 1.05) / 0.45), (1 - easeOut((lt - 1.05) / 0.45)) * 28);
+    } else if (id === 'p-s2') {
+      ['p-r1', 'p-r2', 'p-r3'].forEach((rid, idx) => {
+        const p = easeOut((lt - 0.25 - idx * 0.35) / 0.42);
+        setEl(rid, p, (1 - p) * 22);
+      });
+    } else if (id === 'p-s3') {
+      ['p-m1', 'p-m2', 'p-m3', 'p-m4'].forEach((mid, idx) => {
+        const p = easeOut((lt - idx * 0.22) / 0.42);
+        setEl(mid, p, (1 - p) * 24);
+      });
+    }
+  }
+};
+window.renderAt(0);
+</script>
+</body>
+</html>

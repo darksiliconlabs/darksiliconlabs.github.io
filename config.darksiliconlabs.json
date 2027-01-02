@@ -1,10 +1,10 @@
 {
-  "version": "1.2.1",
+  "version": "1.5.0",
   "build_date": "auto",
   "build_time_et": "auto",
   "brand_name": "Dark Silicon Labs",
   "llc_legal_name": "Dark Silicon Labs",
-  "tagline": "Independent privacy-first utility, automotive, finance, and reference software.",
+  "tagline": "Plain-English diagnostics and privacy-first software built for real-world hardware and everyday drivers.",
   "domain": "darksiliconlabs.com",
   "support_email": "support@darksiliconlabs.com",
   "legal_email": "legal@darksiliconlabs.com",
@@ -12,15 +12,21 @@
   "business_address": "",
   "governing_state": "Commonwealth of Massachusetts",
   "github_org_url": "https://github.com/darksiliconlabs",
-  "effective_date": "2026-12-07",
+  "effective_date": "2027-01-02",
+  "obd_clinic": {
+    "google_group_url": "{{GOOGLE_GROUP_URL}}",
+    "play_optin_url": "{{PLAY_OPTIN_URL}}",
+    "web_app_url": "{{WEB_APP_URL}}",
+    "reports_email": "reports@darksiliconlabs.com"
+  },
   "apps": [
     {
-      "name": "OBD2 Pro Link",
+      "name": "OBD Clinic",
       "category": "Automotive Diagnostics",
-      "platform": "Android",
-      "summary": "Real-time OBD-II Bluetooth diagnostics, live telemetry gauges, and predictive fault insights built to run locally on your device.",
-      "status": "In Testing",
-      "url": "#"
+      "platform": "Android & Web Bluetooth",
+      "summary": "Plain-English car diagnostics, hands-free drive recording, read-only multi-ECU scans, and offline PDF health reports—privacy-first and local by default.",
+      "status": "Closed Beta",
+      "url": "obd-clinic/"
     },
     {
       "name": "Portfolio Pulse",
