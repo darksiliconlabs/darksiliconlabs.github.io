@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -24,10 +24,13 @@ const fps = Number(getArg('--fps', '30'));
 const duration = Number(getArg('--duration', mode === 'ppi' ? '20.5' : '31.5'));
 const outPath = resolve(__dir, getArg('--out', `out/obd-clinic-${mode}-${aspect}.mp4`));
 const audioPath = resolve(__dir, getArg('--audio', mode === 'ppi' ? 'audio/synth-bed-20s.m4a' : 'audio/synth-bed-31s.m4a'));
+const thumbArg = getArg('--thumb', (mode === 'flagship' && aspect === '16x9') ? 'out/video-thumbnail-16x9.png' : '');
+const thumbPath = thumbArg && thumbArg !== 'none' ? resolve(__dir, thumbArg) : '';
+const thumbTime = Number(getArg('--thumb-time', '29.5'));
 const width = aspect === '16x9' ? 1920 : 1080;
 const height = aspect === '16x9' ? 1080 : 1920;
 const totalFrames = Math.round(duration * fps);
-const port = 9222 + Math.floor(Math.random() * 500);
+const port = Number(getArg('--port', String(9222 + ((process.pid * 13 + Math.floor(Math.random() * 1000)) % 2000))));
 
 mkdirSync(dirname(outPath), { recursive: true });
 
@@ -145,11 +148,19 @@ try {
   }
   ff.stdin.end();
   const code = await new Promise((r) => ff.on('close', r));
-  cdp.close();
   if (code !== 0) {
+    cdp.close();
     console.error(ffErr.slice(-1500));
     process.exit(code);
   }
+  if (thumbPath) {
+    mkdirSync(dirname(thumbPath), { recursive: true });
+    await cdp.send('Runtime.evaluate', { expression: `window.renderAt(${thumbTime.toFixed(5)})` });
+    const pngShot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+    writeFileSync(thumbPath, Buffer.from(pngShot.data, 'base64'));
+    console.log(`Thumbnail: ${thumbPath}`);
+  }
+  cdp.close();
   console.log(`Rendered: ${outPath}`);
 } finally {
   chrome.kill('SIGKILL');
