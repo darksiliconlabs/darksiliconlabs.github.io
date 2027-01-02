@@ -10,7 +10,7 @@ Ready-to-paste copy for Google Play Console (`com.dmitry.obd2prolink`). All copy
 OBD Clinic: Car Health & Scan
 ```
 
-*(Alternative, 26 / 30 chars: `OBD Clinic: OBD2 Car Scan`)*
+*(Alternative, 25 / 30 chars: `OBD Clinic: OBD2 Car Scan`)*
 
 ---
 
@@ -76,15 +76,16 @@ Use these exact facts when filling out or updating the Play Console **Data Safet
 - **Architecture:** Privacy-first, closed-source software. Zero ads, zero third-party advertising or analytics SDKs, zero cross-app tracking, zero insurance/LexisNexis/Verisk/data-broker sharing, and zero external CDN dependencies inside the app UI.
 - **Location:** **Not collected.** (`BLUETOOTH_SCAN` uses `neverForLocation` on Android 12+. If Play reviewers flag `ACCESS_FINE_LOCATION` on Android 8–11, note it is strictly required by older Android OS versions for BLE scanning and no GPS coordinates are ever read, stored, or transmitted.)
 - **Offline / Local-Only Default:** Reading live data, Mode 03/07/0A trouble codes, I/M readiness, recording whole drives locally, generating offline PDF Vehicle Health Reports, and exporting CSV/JSONL logs require **no account and upload nothing**. Unsynced local drives remain on-device permanently; only already-synced drives trim locally after 30 days.
-- **Optional Account (Google Sign-In):** Collects Name and Email address solely for account functionality (syncing linked phones/computers, server Health Checks & Trends, brand-specific Car Files, and Shop Accounts). **Transparency note:** once a user links a phone to an account, its *shared* drives are tied to that account so they sync across devices (they are no longer anonymous). Users can delete their account and all linked data directly in-app (`Settings -> App -> Your account -> Delete account`), on the web version, or by email.
+- **Optional Account (Google Sign-In):** Collects Name, Email address, and optional **Shop Name** (if requesting a Shop Account) solely for account functionality (syncing linked phones/computers, server Health Checks & Trends, brand-specific Car Files, and Shop Accounts). **Transparency note:** once a user links a phone to an account, its *shared* drives are tied to that account so they sync across devices (they are no longer anonymous). Users can delete their account and all linked data directly in-app (`Settings -> App -> Your account -> Delete account`), on the web version, or by email.
 - **Opt-In Anonymous Car Data Sharing (Off by default):** When enabled without a linked account, uploads drive summaries, compressed sensor logs, scanner performance stats (model name, reply timing—never Bluetooth MAC address), and at most the **first 11 characters of the VIN** (year/make/model/plant only; never the unique 6-digit vehicle serial number). No GPS, name, or email is included. Deletable in-app (`Settings -> App -> Delete my shared data`).
+- **Opt-In Reading Check & Shared Platform Discovery (requires anonymous car data sharing):** Reading Check compares recorded readings against expected signals using the first 11 VIN characters so missing signals can be retried; Shared Platform Discovery shares which read-only diagnostic requests your car's modules answered, learned signal labels, and module part/software numbers (never serial numbers or full VIN), keyed by random install ID + first 8 VIN characters + model year.
 - **Health Checks & Car Files:** Sends drive min/max/avg metrics, vehicle year/make/model/engine, trouble codes, and a scrambled car code (or first 8 VIN chars for model signal lookup). Numbers are processed on the server to return findings and are not stored permanently; short-lived anti-abuse rate-limit hashes are kept up to 2 days (7 days for drive fingerprints).
 - **Optional Ask AI:** Sends the user's question + anonymized current readings snapshot over HTTPS to the Gemini API; question text is not stored on our servers (only usage/token counters per install).
 - **Optional Email Health Reports (Off by default; activates at public release / Gate 4):** Double opt-in email address stored only when confirmed, delivered via Resend (`reports@darksiliconlabs.com` — outbound-only), with one-tap unsubscribe.
 - **In-App Purchases:** Optional Pro and Ask AI upgrades handled by Google Play Billing; purchase tokens verified server-side; payment card details are never seen or stored.
 - **Encryption in transit:** Yes (HTTPS/TLS for all network calls).
 - **Privacy Policy URL:** `https://darksiliconlabs.com/obd-clinic/privacy.html`
-- **Data & Account deletion mechanism:** Yes, both in-app (`Settings -> App -> Your account -> Delete account` and `Settings -> App -> Delete my shared data`) and via web URL: `https://darksiliconlabs.com/obd-clinic/privacy.html#delete-account` (or `legal@darksiliconlabs.com`). Note: de-identified `scanner_history` metrics and short-lived anti-abuse rate-limit hashes are retained per the privacy policy.
+- **Data & Account deletion mechanism:** Yes, both in-app (`Settings -> App -> Your account -> Delete account` and `Settings -> App -> Delete my shared data`) and via web URL: `https://darksiliconlabs.com/obd-clinic/privacy.html#delete-account` (or `legal@darksiliconlabs.com`). Note: per the privacy policy, de-identified `scanner_history` metrics, records keyed only by random install ID without name/email (Google Play purchase entitlements, Ask AI usage counts, and opt-in shared platform discovery capabilities), and short-lived anti-abuse counters / pause notes are retained (install-ID-keyed records can also be removed on request via `legal@darksiliconlabs.com`).
 
 ---
 
