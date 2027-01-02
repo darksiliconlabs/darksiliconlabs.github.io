@@ -59,21 +59,32 @@ def main():
         r_js = subprocess.run(["node", "--check", os.path.join(dist, "app.js")], capture_output=True, text=True)
         assert r_js.returncode == 0, f"app.js syntax error: {r_js.stderr}"
 
-        # 5. Dark Silicon Labs config (pre-LLC, v1.2.1): must build for production, with no "LLC" claim,
-        #    no address/phone rows, no placeholders, CNAME for the custom domain, and the About popup.
+        # 5. Dark Silicon Labs config (pre-LLC, v1.3.0): must build for production, with no "LLC" claim,
+        #    no address/phone rows, CNAME + robots.txt + sitemap.xml, OBD Clinic page, OG card, and About popup.
         dsl_cfg = os.path.join(ROOT, "config.darksiliconlabs.json")
         dsl_out = os.path.join(tmp, "dsl")
         r_dsl = subprocess.run([PY, os.path.join(ROOT, "build.py"), dsl_cfg, "--out", dsl_out], capture_output=True, text=True)
         assert r_dsl.returncode == 0, f"Dark Silicon Labs production build failed: {r_dsl.stderr}"
-        for fname in ("index.html", "privacy.html", "terms.html"):
+        for fname in ("index.html", "privacy.html", "terms.html", os.path.join("obd-clinic", "index.html")):
             txt = open(os.path.join(dsl_out, fname), "r", encoding="utf-8").read()
             assert "LLC" not in txt, f"'LLC' must not appear before the LLC exists ({fname})"
             assert "Business Address" not in txt and "Business Phone" not in txt, f"Empty contact rows rendered in {fname}"
             assert "support@darksiliconlabs.com" in txt and 'id="aboutDlg"' in txt
             assert "Build Time:</strong> 20" in txt, f"Build time not filled in {fname}"
-        assert open(os.path.join(dsl_out, "CNAME")).read().strip() == "darksiliconlabs.com"
+            assert "Content-Security-Policy" in txt, f"Missing CSP in {fname}"
+            assert " style=" not in txt, f"Inline style attribute violates style-src 'self' in {fname}"
 
-        print("ALL BIZ-09 v1.2.1 TESTS PASSED (placeholder guard, Dark Silicon Labs config, XSS/safeUrl, CSP, About popup, node --check)!")
+        obd_html = open(os.path.join(dsl_out, "obd-clinic", "index.html"), "r", encoding="utf-8").read()
+        assert "{{GOOGLE_GROUP_URL}}" in obd_html, "Missing {{GOOGLE_GROUP_URL}} placeholder on OBD Clinic page"
+        assert "{{PLAY_OPTIN_URL}}" in obd_html, "Missing {{PLAY_OPTIN_URL}} placeholder on OBD Clinic page"
+        assert "Vgate iCar Pro BLE" in obd_html and "OBDLink" in obd_html, "Missing adapter section on OBD Clinic page"
+        assert os.path.isfile(os.path.join(dsl_out, "assets", "og-card.svg")), "Missing assets/og-card.svg"
+        assert os.path.isfile(os.path.join(dsl_out, "assets", "logo.svg")), "Missing assets/logo.svg"
+        assert open(os.path.join(dsl_out, "CNAME")).read().strip() == "darksiliconlabs.com"
+        assert "Sitemap: https://darksiliconlabs.com/sitemap.xml" in open(os.path.join(dsl_out, "robots.txt")).read()
+        assert "https://darksiliconlabs.com/obd-clinic/" in open(os.path.join(dsl_out, "sitemap.xml")).read()
+
+        print("ALL BIZ-09 v1.3.0 TESTS PASSED (placeholder guard, Dark Silicon Labs + OBD Clinic, XSS/safeUrl, CSP, patent guardrail, About popup, node --check)!")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 
